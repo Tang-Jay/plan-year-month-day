@@ -6,7 +6,7 @@ class PlanView extends ItemView {
     this.board = plugin;
   }
   getViewType() { return VIEW_TYPE; }
-  getDisplayText() { return "学习看板"; }
+  getDisplayText() { return BOARD_NAME; }
   getIcon() { return BOARD_ICON; }
   async onOpen() {
     this.contentEl.classList.add("pymd-view");
@@ -31,14 +31,15 @@ module.exports = class PlanYearMonthDay extends Plugin {
     try { this.config = parseSettings({...DEFAULTS,...saved}); }
     catch (error) {
       this.config = parseSettings(DEFAULTS);
-      new Notice("学习看板设置无效，已临时使用默认路径。请检查设置。" + error.message);
+      new Notice(BOARD_NAME + "设置无效，已临时使用默认配置。" + error.message);
     }
     this.addSettingTab(new BoardSettings(this.app,this));
     this.registerView(VIEW_TYPE,leaf=>new PlanView(leaf,this));
     const open = () => this.openBoard().catch(error=>new Notice(error.message));
-    this.addRibbonIcon(BOARD_ICON,"打开学习看板",open);
-    this.addCommand({id:"open-board",name:"打开学习看板",icon:BOARD_ICON,callback:open});
-    this.addCommand({id:"insert-board",name:"插入学习看板",editorCallback:editor=>{
+    const openLabel = "打开" + BOARD_NAME;
+    this.addRibbonIcon(BOARD_ICON,openLabel,open);
+    this.addCommand({id:"open-board",name:openLabel,icon:BOARD_ICON,callback:open});
+    this.addCommand({id:"insert-board",name:"插入" + BOARD_NAME,editorCallback:editor=>{
       editor.replaceRange("\n```plan-ymd\nall\n```\n",editor.getCursor());
     }});
     this.registerMarkdownCodeBlockProcessor("plan-ymd",(source,el,context)=>{
@@ -77,7 +78,7 @@ module.exports = class PlanYearMonthDay extends Plugin {
         const missing = missingNotes(this.app.vault, config);
         if (missing.length) {
           const prompt = host.createDiv({cls:"pymd-start"});
-          prompt.createEl("h3",{text:"开始使用学习看板"});
+          prompt.createEl("h3",{text:"开始使用" + BOARD_NAME});
           prompt.createEl("p",{text:"将创建以下笔记，已有文件会保留。也可以先在插件设置里选择已有的任务和计数文件。\n\n"+missing.join("\n")});
           const setup = prompt.createEl("button",{text:"创建缺少的笔记",cls:"mod-cta"});
           setup.addEventListener("click",async()=>{

@@ -10,7 +10,7 @@ Turn “read more” into a goal you can finish. Set a target of 20 chapters thi
 
 The interface is in Simplified Chinese. Use Obsidian 1.16.2 or later. No other plugin is required.
 
-1. Enable the plugin and choose the pie chart icon on the left ribbon. You can also search for **Plan-Year-Month-Day** in the command palette.
+1. Enable the plugin and open the task board from the pie chart icon on the left ribbon. You can also search for **Plan-Year-Month-Day** in the command palette.
 2. The first screen lists the missing notes. Choose the setup button to create them. To reuse compatible files, set their vault-relative paths in plugin settings first. Changing paths does not move data.
 3. Use the first action below the daily cards. Enter a name, keep the monthly option selected and save. Click the goal on the card to set a total for this month.
 4. Use the third action for the day's count, or the fourth for a month-to-date total. With the daily card focused, Alt or Option + Shift + N adds a task. Alt or Option + Shift + D opens the removal picker. Select a task and check its month or date before confirming.

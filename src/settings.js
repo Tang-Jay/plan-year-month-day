@@ -2,6 +2,7 @@
 
 const { Plugin, ItemView, MarkdownRenderChild, PluginSettingTab, Setting, Notice, TFile, TFolder, normalizePath } = require("obsidian");
 const VIEW_TYPE = "plan-year-month-day-view";
+const BOARD_NAME = "任务看板";
 const PANELS = ["day", "month", "year"];
 const DEFAULTS = {
   tasks: "Plan-Year-Month-Day/计划任务.md",
@@ -88,7 +89,7 @@ class BoardSettings extends PluginSettingTab {
           await board.saveData({tasks:next.tasks,records:next.records,presets:next.presets});
           board.config = next;
           board.refreshBoards();
-          new Notice("学习看板设置已保存");
+          new Notice(BOARD_NAME + "设置已保存");
         } catch(error) { new Notice(error.message); }
       }));
   }
