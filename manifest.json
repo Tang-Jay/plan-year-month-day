@@ -1,0 +1,10 @@
+{
+  "id": "plan-year-month-day",
+  "name": "Plan-Year-Month-Day",
+  "version": "1.0.0",
+  "minAppVersion": "1.16.2",
+  "description": "Schedule tasks on a colorful annual calendar, set monthly goals, and log daily progress in two local Markdown notes. Interface in Simplified Chinese.",
+  "author": "Tang-Jay",
+  "authorUrl": "https://github.com/Tang-Jay",
+  "isDesktopOnly": false
+}

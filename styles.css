@@ -1,0 +1,281 @@
+/* Plan-Year-Month-Day */
+.pymd-view { overflow-y:auto; padding:var(--size-4-5); }
+.pymd-host { display:grid; gap:22px; grid-template-columns:minmax(0,1fr); min-width:0; }
+.pymd-panel { font-size:15px; line-height:1.5; }
+.pymd-start { border:1px solid var(--background-modifier-border); border-radius:12px; padding:18px; }
+.pymd-start p { color:var(--text-muted); white-space:pre-wrap; overflow-wrap:anywhere; }
+.pymd-setting textarea, .pymd-setting input[type=text] { width:100%; }
+.pymd-setting .setting-item-control { min-width:40%; }
+.pymd-setting textarea { min-height:7em; }
+.pymd-panel { --wm-border: var(--background-modifier-border); color: var(--text-normal); min-width: 0; max-width: 100%; }
+.pymd-panel * { box-sizing: border-box; }
+.pymd-panel h2,.pymd-panel h3,.pymd-panel p { margin: 0; }
+.pymd-panel h2 { font-size: 1.1rem; }
+.pymd-panel h3 { font-size: 1rem; }
+.pymd-panel .wm-day-navigation .wm-button:disabled { opacity: .35; cursor: default; }
+.cm-preview-code-block .pymd-panel:not(.wm-compact) .wm-day-navigation { margin-inline-end:38px; }
+.pymd-panel .wm-subjects { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:12px; }
+.pymd-panel .wm-subject {
+  --subject-ink:color-mix(in srgb,var(--subject) 74%,var(--text-normal));
+  display:grid; gap:9px; min-width:0; padding:11px 13px; border-radius:8px;
+  border:1px solid color-mix(in srgb,var(--subject) 22%,var(--background-primary));
+  background:color-mix(in srgb,var(--subject) 5%,var(--background-primary));
+}
+.pymd-panel .wm-subject-heading,.pymd-panel .wm-count-values,.pymd-panel .wm-day-body {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 8px;
+}
+.pymd-panel .wm-subject-heading { min-height:26px; line-height:1.25; font-size:15px; }
+.pymd-panel .wm-subject-heading .wm-day-percent { color:var(--subject-ink); font-size:20px; font-weight:750; }
+.pymd-panel .wm-subject .wm-set-goal {
+  min-height:26px; padding:2px 8px; font-size:12px; font-weight:600; color:var(--subject-ink);
+  background:color-mix(in srgb,var(--subject) 10%,var(--background-primary)); border-radius:6px; box-shadow:none;
+}
+.pymd-panel .wm-subject .wm-set-goal:hover { background:color-mix(in srgb,var(--subject) 19%,var(--background-primary)); }
+.pymd-panel .wm-subject .wm-progress-track {
+  margin:0; height:6px; color:var(--subject); background:color-mix(in srgb,var(--subject) 15%,var(--background-primary));
+}
+.pymd-panel .wm-count-values { font-size:13px; line-height:1.45; overflow-wrap:anywhere; }
+.pymd-panel .wm-count-values .wm-card-goal {
+  min-height:0; padding:0; color:var(--subject-ink); background:transparent; border:0; box-shadow:none;
+  font:inherit; font-weight:600;
+}
+.pymd-panel .wm-count-values .wm-card-goal:hover { text-decoration:underline; }
+.pymd-panel .wm-day-body {
+  padding:9px 12px; color:var(--month-ink); font-size:13px; font-weight:600;
+  background:var(--month-paper); border-top:1px solid var(--month-header);
+}
+.pymd-panel .wm-day-body .wm-button { min-height:34px; padding:5px 11px; font-size:13px; font-weight:600; box-shadow:none; }
+.pymd-panel .wm-count-preview { color:var(--text-muted); font-size:12px; }
+.pymd-panel .wm-count-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.pymd-panel .wm-count-actions .wm-button {
+  color:var(--text-accent); background:color-mix(in srgb,var(--interactive-accent) 10%,var(--background-primary));
+  border:1px solid color-mix(in srgb,var(--interactive-accent) 30%,transparent); box-shadow:none;
+}
+.pymd-panel .wm-count-actions .wm-button:hover { background:color-mix(in srgb,var(--interactive-accent) 17%,var(--background-primary)); }
+.pymd-panel .wm-count-preview { grid-column:1/-1; font-variant-numeric:tabular-nums; }
+.pymd-panel input[aria-invalid=true] + .wm-count-preview { color:var(--text-error); }
+.pymd-panel .wm-subtitle { color: var(--text-muted); font-size: .85rem; }
+.pymd-panel .wm-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pymd-panel .wm-nav { margin-bottom: 12px; }
+.pymd-panel .wm-button { cursor: pointer; min-height: 36px; height: auto; white-space: normal; }
+.pymd-panel .wm-button:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.pymd-panel .wm-scroll { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-color: color-mix(in srgb, var(--plan-color) 62%, var(--text-muted)) var(--month-paper); scrollbar-width: thin; }
+.pymd-panel .wm-matrix th,.pymd-panel .wm-matrix td { padding: 2px; border: 0; background: transparent; text-align: center; }
+.pymd-panel .wm-matrix th { font-weight: 500; font-size: .8rem; }
+.pymd-panel .wm-matrix th:first-child { width: var(--wm-subject-width); text-align: center; }
+.pymd-panel .wm-habit button.wm-goal { display: block; width: 100%; min-width: 0; min-height: 24px; padding: 2px 0; border: 0; border-radius: 5px; background: transparent; box-shadow: none; color: var(--text-muted); font-size: 12px; font-weight: 400; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
+.pymd-panel .wm-habit button.wm-goal:hover { background: var(--background-modifier-hover); color: inherit; }
+.pymd-panel .wm-matrix button.wm-day {
+  display:block; width:100%; min-width:0; min-height:36px; padding:0; margin:0;
+  border:0; border-radius:5px; box-shadow:none; background:transparent;
+  font-size:12px; line-height:1.4; font-variant-numeric:tabular-nums; text-align:center; white-space:nowrap;
+  color:var(--text-muted);
+}
+.pymd-panel .wm-matrix button.wm-day:is(.wm-missing,.wm-future)::before {
+  content:""; display:block; box-sizing:border-box; width:18px; height:18px; margin:auto;
+  border:1.5px dashed var(--text-faint); border-radius:50%;
+}
+.pymd-panel .wm-matrix button.wm-day.wm-missing:hover::before { border-color:var(--subject); }
+.pymd-panel .wm-matrix button.wm-day:is(.wm-value,.wm-zero) {
+  background:color-mix(in srgb,var(--subject) 12%,transparent);
+  color:color-mix(in srgb,var(--subject) 62%,var(--text-normal)); font-weight:650;
+}
+.pymd-panel .wm-matrix button.wm-day.wm-invalid { color:var(--text-error); }
+.pymd-panel .wm-matrix button.wm-day.wm-future { opacity:.35; cursor:default; }
+/* 月表自行管理列宽，覆盖表格调整插件注入的内联宽度。 */
+.pymd-panel .wm-matrix { border-collapse: separate; margin: 0; table-layout: fixed; width: var(--wm-matrix-width) !important; min-width: var(--wm-matrix-width) !important; max-width: var(--wm-matrix-width) !important; border-spacing: 1px 4px; }
+.pymd-panel .wm-matrix col { width: var(--wm-day-width) !important; }
+.pymd-panel .wm-matrix tr > :nth-child(n+3) { width: var(--wm-day-width) !important; vertical-align:middle; }
+.pymd-panel .wm-matrix col:first-child { width: var(--wm-subject-width) !important; }
+.pymd-panel .wm-matrix col:nth-child(2),.pymd-panel .wm-matrix .wm-progress { width: var(--wm-progress-width) !important; }
+.pymd-panel .wm-matrix th,.pymd-panel .wm-matrix td { min-width: 0 !important; padding: 2px 0; }
+.pymd-panel .wm-matrix th:first-child,.pymd-panel .wm-matrix .wm-progress { position: sticky !important; left: 0; z-index: 3; background: var(--background-primary); }
+.pymd-panel .wm-matrix .wm-progress { left: calc(var(--wm-subject-width) + 1px); vertical-align: middle; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pymd-panel .wm-progress-ratio { display:block; padding:0 2px; color:var(--text-normal); font-size:12px; line-height:1.4; white-space:normal; overflow-wrap:anywhere; }
+.pymd-panel .wm-progress strong { display: block; font-size: 12px; line-height:1.4; font-weight: 600; color: inherit; }
+.pymd-panel .wm-progress .wm-progress-unset { color:var(--text-muted); font-weight:400; }
+.pymd-panel .wm-progress-track { display: block; height: 4px; margin: 3px 8px 1px; border-radius: 4px; background: var(--background-modifier-border); overflow: hidden; }
+.pymd-panel .wm-progress-track > span { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+.pymd-panel .wm-matrix .tcr-handle { display: none; }
+.pymd-panel .wm-matrix .wm-current-column { color: var(--plan-ink); font-weight: 700; }
+.pymd-panel .wm-table-frame { position: relative; isolation: isolate; min-width: 340px; width: 100%; }
+.pymd-panel .wm-matrix .wm-current-column { position: relative; z-index: 2; background: transparent !important; }
+.pymd-panel .wm-today-frame { position: absolute; z-index: 1; pointer-events: none; background: color-mix(in srgb, var(--plan-purple) 12%, var(--background-primary)); border: 1px solid var(--plan-purple); border-radius: 7px; }
+.pymd-panel .wm-warnings { margin-top: 20px; padding: 14px; border: 1px solid var(--wm-border); border-radius: 10px; }
+.pymd-panel summary { cursor: pointer; font-weight: 500; }
+.pymd-panel .wm-month-card > p.wm-empty { padding:12px; }
+.pymd-panel .wm-empty { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0 0; color: var(--text-muted); font-size: .85rem; }
+.pymd-panel dialog.wm-detail { position: fixed; inset: 0; margin: auto; width: min(420px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); padding: 20px; overflow: auto; color: var(--text-normal); background: var(--background-primary); border: 1px solid var(--wm-border); border-radius: 14px; }
+.pymd-panel .wm-detail::backdrop { background: rgb(0 0 0 / 35%); }
+.pymd-panel .wm-detail-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pymd-panel .wm-detail-header h3 { line-height: 1.5; }
+.pymd-panel .wm-detail-header button { flex-shrink: 0; }
+.pymd-panel .wm-detail-list { margin: 14px 0; }
+.pymd-panel .wm-detail-row { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--wm-border); }
+.pymd-panel .wm-goal-row { grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; }
+.pymd-panel .wm-goal-row input { min-width: 0; }
+.pymd-panel .wm-detail-row dt,.pymd-panel .wm-detail-row dd { margin: 0; }
+.pymd-panel .wm-detail-source { display: block; margin-top: 4px; color: var(--text-muted); font-size: .75rem; line-height: 1.5; }
+.pymd-panel .wm-message { padding: 12px; margin-bottom: 12px; background: var(--background-secondary); border-radius: 8px; }
+
+.pymd-panel.wm-compact .wm-subjects { grid-template-columns:1fr; padding:9px; gap:8px; }
+.pymd-panel.wm-compact .wm-subject { padding:9px 11px; gap:6px; }
+.pymd-panel.wm-compact .wm-day-body { gap:8px; }
+.pymd-panel.wm-compact .wm-nav { align-items: flex-start; flex-direction: column; gap: 10px; }
+.pymd-panel.wm-compact .wm-nav .wm-controls { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pymd-panel.wm-compact .wm-nav .wm-button { padding: 5px 2px; min-width: 0; font-size: .8rem; }
+
+.pymd-panel .wm-detail-list button { margin-top:14px; }
+.pymd-panel .wm-detail-list a.internal-link { display:block; width:fit-content; margin-top:12px; font-size:.9em; }
+.pymd-panel .wm-detail-list input { width:100%; }
+.pymd-panel .wm-detail-list p { margin-top:12px; }
+.pymd-panel.wm-compact .wm-count-actions { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.pymd-panel.wm-compact .wm-count-actions button { padding:6px 4px; font-size:13px; min-width:0; }
+.pymd-panel :is(.wm-today-card,.wm-plan,.wm-month,.wm-week) {
+  min-width:0; width:100%; font-variant-numeric:tabular-nums;
+  --plan-purple:#6338dc; --plan-ink:#5126c7; --plan-pink:#c41968;
+}
+.pymd-panel > section:not(.wm-today-card) { margin-top:12px; }
+.pymd-panel .wm-plan,.pymd-panel .wm-week,.pymd-panel .wm-month { container-type:inline-size; }
+.theme-dark .pymd-panel :is(.wm-today-card,.wm-plan,.wm-month,.wm-week) { --plan-ink:#baabff; --plan-pink:#ff8bbf; }
+.pymd-panel .wm-plan-header { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--wm-border); }
+.pymd-panel .wm-plan-title h2 { color:var(--plan-ink); font-size:1.22rem; line-height:1.25; font-weight:750; }
+.pymd-panel .wm-plan-title > span { display:block; margin-top:2px; font-size:10px; letter-spacing:.07em; font-weight:750; color:var(--plan-pink); }
+.pymd-panel .wm-plan-tools, .pymd-panel .wm-plan-years { display:flex; align-items:center; gap:6px; }
+.pymd-panel .wm-plan-years { gap:0; background:var(--plan-purple); color:white; border-radius:7px; }
+.pymd-panel .wm-plan-years strong { font-size:16px; color:inherit; min-width:72px; text-align:center; white-space:nowrap; }
+.pymd-panel .wm-plan-tools button { min-height:34px; padding:0 9px; font-size:13px; white-space:nowrap; box-shadow:none; }
+.pymd-panel .wm-plan-years button { padding:0; min-width:30px; color:white; font-size:21px; border:0; background:none; }
+.pymd-panel .wm-plan-years button:hover { background:#ffffff26; }
+.pymd-panel p.wm-plan-help { color:var(--text-muted); font-size:12px; line-height:1.55; margin:9px 0 12px; }
+.pymd-panel .wm-plan-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px 10px; }
+.pymd-panel .wm-plan-card,.pymd-panel .wm-month-card {
+  --month-ink:color-mix(in srgb,var(--plan-color) 38%,var(--text-normal));
+  --month-paper:color-mix(in srgb,var(--plan-color) 13%,var(--background-primary));
+  --month-header:color-mix(in srgb,var(--plan-color) 22%,var(--background-primary));
+  min-width:0; border:1px solid color-mix(in srgb,var(--plan-color) 42%,var(--wm-border));
+  overflow:hidden; background:var(--background-primary); border-radius:7px;
+}
+.pymd-panel .wm-nav .wm-controls .wm-back-today { background:var(--plan-purple); color:white; font-weight:600; }
+.pymd-panel .wm-nav .wm-controls .wm-back-today:hover { filter:brightness(1.1); }
+.pymd-panel .wm-month-band {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:2px 10px;
+  padding:7px 12px; color:#211838; background:var(--plan-color); font-size:12px; line-height:1.5;
+}
+.pymd-panel .wm-month-band strong { font-size:15px; color:inherit; font-weight:700; }
+.pymd-panel .wm-month-card .wm-matrix thead th {
+  height:28px; color:var(--month-ink); background:var(--month-header); font-weight:650; vertical-align:middle;
+}
+.pymd-panel .wm-month-card .wm-matrix thead th.wm-weekend { background:color-mix(in srgb,var(--plan-color) 30%,var(--month-header)); }
+.pymd-panel .wm-month-card .wm-matrix tbody :is(.wm-habit,.wm-progress) { background:color-mix(in srgb,var(--plan-color) 6%,var(--background-primary)); }
+.pymd-panel .wm-month-card .wm-matrix tbody td.wm-weekend { background:var(--month-paper); }
+.pymd-panel .wm-month-card .wm-matrix .wm-habit { font-weight:650; overflow-wrap:anywhere; white-space:normal; }
+.pymd-panel .wm-month-card .wm-matrix .wm-progress { box-shadow:1px 0 0 var(--month-header); }
+.pymd-panel .wm-month-card .wm-matrix thead th.wm-current-column { color:var(--plan-ink); }
+.pymd-panel .wm-month-card .wm-matrix button.wm-day:not(:disabled):hover { outline:1px solid var(--month-ink); outline-offset:-1px; }
+.pymd-panel .wm-plan-card button {
+  appearance:none; -webkit-appearance:none; position:relative; display:flex; align-items:center; justify-content:center;
+  width:100%; height:auto; min-width:0; min-height:0; margin:0; padding:0; color:inherit;
+  font:inherit; line-height:1.25; border:none; border-radius:0; background:none; box-shadow:none; cursor:pointer;
+}
+.pymd-panel .wm-plan-card button:focus-visible { outline:2px solid var(--interactive-accent); outline-offset:-2px; }
+.pymd-panel .wm-plan-card button.wm-plan-name {
+  height:31px; font-size:15px; font-weight:700; letter-spacing:.13em; color:#211838; background:var(--plan-color);
+}
+.pymd-panel .wm-plan-name::after { content:"+"; position:absolute; right:9px; top:50%; transform:translateY(-50%); font-size:17px; opacity:.64; font-weight:500; }
+.pymd-panel .wm-plan-card button.wm-plan-name:hover { filter:saturate(1.18); }
+.pymd-panel .wm-plan-week,.pymd-panel .wm-plan-dates { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center; }
+.pymd-panel .wm-plan-week { font-size:12px; line-height:24px; font-weight:650; color:var(--month-ink); background:var(--month-header); }
+.pymd-panel .wm-plan-dates { grid-auto-rows:26px; color:var(--text-normal); }
+.pymd-panel .wm-plan-dates button { font-size:13px; font-weight:500; }
+.pymd-panel .wm-plan-week > :nth-child(7n+6),.pymd-panel .wm-plan-week > :nth-child(7n+7) { background:color-mix(in srgb,var(--plan-color) 30%,transparent); }
+.pymd-panel .wm-plan-dates > :nth-child(7n+6),.pymd-panel .wm-plan-dates > :nth-child(7n+7) { background:var(--month-paper); color:var(--month-ink); }
+.pymd-panel .wm-plan-dates .wm-plan-date[aria-current] { box-shadow:inset 0 0 0 2px var(--plan-purple); border-radius:6px; }
+.pymd-panel .wm-plan-dates .wm-plan-date.has-tasks { font-weight:750; background:color-mix(in srgb,var(--plan-color) 42%,var(--background-primary)); color:var(--text-normal); }
+.pymd-panel .wm-plan-date.has-tasks::after,.pymd-panel .wm-plan-date.is-finished::after { content:""; position:absolute; bottom:1px; width:4px; height:4px; border-radius:50%; background:var(--month-ink); }
+.pymd-panel .wm-plan-date.is-finished::after { width:7px; height:3px; background:#17af86; border-radius:3px; }
+.pymd-panel .wm-plan-card .wm-plan-date:hover,.pymd-panel .wm-plan-notes button:hover { background:color-mix(in srgb,var(--plan-color) 27%,var(--background-primary)); }
+.pymd-panel .wm-plan-notes { height:68px; overflow:auto; scrollbar-width:thin; border-top:1px solid var(--wm-border); background:var(--month-paper); }
+.pymd-panel .wm-plan-notes button { justify-content:flex-start; padding:5px 7px; gap:5px; min-height:32px; text-align:left; font-size:12px; line-height:1.5; border-bottom:1px dotted color-mix(in srgb,var(--month-ink) 27%,transparent); }
+.pymd-panel .wm-plan-note .wm-plan-mark { font-weight:700; color:var(--month-ink); flex:none; }
+.pymd-panel .wm-plan-note .wm-plan-text { display:block; min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.pymd-panel .wm-plan-note.is-finished .wm-plan-text { text-decoration:line-through; color:var(--text-muted); }
+.pymd-panel .wm-plan-card .wm-plan-add { color:var(--month-ink); }
+.pymd-panel dialog.wm-plan-full { width:min(1450px,96vw); max-width:96vw; max-height:94dvh; padding:16px; background:var(--background-primary); color:var(--text-normal); border:1px solid var(--wm-border); border-radius:12px; overflow:auto; }
+.pymd-panel .wm-plan-full::backdrop { background:rgb(0 0 0 / 40%); }
+.pymd-panel .wm-plan-full .wm-plan { margin-top:0; }
+.pymd-panel .wm-plan-full .wm-plan-header { position:sticky; z-index:1; top:-16px; padding-top:10px; background:var(--background-primary); }
+.pymd-panel dialog.wm-plan-editor { width:min(500px,calc(100vw - 28px)); }
+.pymd-panel .wm-plan-line { display:grid; align-items:center; grid-template-columns:20px minmax(0,1fr) auto; gap:8px; padding:5px 0; }
+.pymd-panel .wm-plan-line input[type=checkbox] { width:17px; height:17px; margin:0; cursor:pointer; }
+.pymd-panel .wm-plan-line input[type=text] { min-width:0; height:37px; }
+.pymd-panel .wm-plan-line.is-complete input[type=text],.pymd-panel .wm-plan-line.is-removing input[type=text] { text-decoration:line-through; color:var(--text-muted); }
+.pymd-panel .wm-plan-line .wm-plan-remove { margin:0; background:none; border:0; padding:4px; font-size:12px; box-shadow:none; color:var(--text-muted); }
+.pymd-panel .wm-plan-line.is-removing .wm-plan-remove { color:var(--text-accent); }
+.pymd-panel .wm-plan-hint { margin-top:8px; font-size:12px; color:var(--text-muted); }
+.pymd-panel .wm-plan-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+@container (max-width:1120px) { .pymd-panel .wm-plan-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@container (max-width:775px) { .pymd-panel .wm-plan-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@container (max-width:577px) { .pymd-panel .wm-plan-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 6px; } }
+@container (max-width:400px) {
+  .pymd-panel .wm-plan-grid { grid-template-columns:1fr; }
+  .pymd-panel .wm-plan-dates { grid-auto-rows:34px; }
+  .pymd-panel .wm-plan-tools { flex:1; justify-content:space-between; }
+  .pymd-panel .wm-plan-tools > button { padding:0 6px; }
+}
+@container (max-width:320px) {
+  .pymd-panel .wm-plan-tools { flex-wrap:wrap; }
+  .pymd-panel .wm-plan-years strong { min-width:58px; font-size:14px; }
+}
+
+.pymd-panel .wm-subjects.wm-single { grid-template-columns:1fr; }
+.pymd-panel .wm-no-tasks { grid-column:1/-1; font-size:13px; color:var(--text-muted); }
+.pymd-panel .wm-task-title { display:flex; align-items:center; gap:6px; cursor:pointer; min-width:0; }
+.pymd-panel .wm-task-title input[type=checkbox] { margin:0; flex:none; cursor:pointer; }
+.pymd-panel .wm-task-title input:checked + strong { color:var(--text-muted); text-decoration:line-through; }
+.pymd-panel .wm-subject-heading strong,.pymd-panel .wm-detail-row span { overflow-wrap:anywhere; }
+.pymd-panel .wm-day-body button:disabled { opacity:.5; cursor:default; }
+.pymd-panel .wm-today-card:focus-visible { outline:2px solid var(--interactive-accent); outline-offset:3px; border-radius:7px; }
+.pymd-panel .wm-day-body .wm-count-actions:has(.wm-add-task) { display:grid; grid-template-columns:repeat(4,auto); }
+.pymd-panel .wm-day-body .wm-button { white-space:nowrap; }
+.pymd-panel .wm-task-result { margin-top:8px; color:var(--text-muted); font-size:13px; overflow-wrap:anywhere; }
+.pymd-panel .wm-task-dialog .wm-detail-list { margin-bottom:0; }
+.pymd-panel .wm-task-fields,.pymd-panel .wm-task-fields label { display:grid; gap:6px; min-width:0; font-size:13px; }
+.pymd-panel .wm-task-fields { gap:14px; }
+.pymd-panel .wm-task-fields input:not([type=radio]) { width:100%; min-width:0; height:36px; font-size:14px; }
+.pymd-panel .wm-task-scope {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding:3px;
+  border:1px solid var(--wm-border); border-radius:9px; background:var(--background-secondary);
+}
+.pymd-panel .wm-task-scope label { position:relative; cursor:pointer; }
+.pymd-panel .wm-task-scope input[type=radio] { position:absolute; margin:0; width:1px; height:1px; opacity:0; }
+.pymd-panel .wm-task-scope span {
+  display:flex; align-items:center; justify-content:center; min-height:34px; border-radius:6px;
+  font-size:14px; color:var(--text-normal); user-select:none;
+}
+.pymd-panel .wm-task-scope label:hover span { background:var(--background-modifier-hover); }
+.pymd-panel .wm-task-scope input:checked + span { background:var(--interactive-accent); color:var(--text-on-accent); font-weight:650; }
+.pymd-panel .wm-task-scope input:focus-visible + span { outline:2px solid var(--interactive-accent); outline-offset:2px; }
+.pymd-panel .wm-task-hint { margin-top:12px; color:var(--text-muted); font-size:13px; overflow-wrap:anywhere; }
+.pymd-panel .wm-task-actions { display:flex; justify-content:flex-end; gap:8px; }
+.pymd-panel .wm-task-actions button:disabled { cursor:default; opacity:.5; }
+.pymd-panel .wm-task-list { max-height:min(38vh,310px); overflow:auto; }
+.pymd-panel .wm-task-list .wm-task-choice { grid-template-columns:18px minmax(0,1fr); align-items:center; gap:9px; padding:9px; border-radius:7px; cursor:pointer; }
+.pymd-panel .wm-task-choice:hover { background:var(--background-modifier-hover); }
+.pymd-panel .wm-task-choice:has(:checked) { background:color-mix(in srgb,var(--interactive-accent) 12%,var(--background-primary)); }
+.pymd-panel .wm-task-choice input[type=radio] { width:16px; height:16px; margin:0; accent-color:var(--interactive-accent); }
+.pymd-panel .wm-task-choice span { display:block; overflow-wrap:anywhere; }
+.pymd-panel .wm-task-choice small { color:var(--text-muted); font-size:12px; }
+.pymd-panel .wm-today-card { container-type:inline-size; }
+.pymd-panel.wm-compact .wm-nav .wm-day-navigation:has(.wm-prev-month) { grid-template-columns:repeat(5,minmax(0,1fr)); }
+@container (max-width:560px) {
+  .pymd-panel .wm-day-body .wm-count-actions:has(.wm-add-task) { width:100%; grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@container (max-width:428px) {
+  .pymd-panel .wm-day-body .wm-count-actions:has(.wm-add-task) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pymd-panel.wm-compact .wm-nav .wm-day-navigation:has(.wm-prev-month) { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  .pymd-panel .wm-day-navigation:has(.wm-prev-month) button { grid-column:span 2; }
+  .pymd-panel .wm-day-navigation .wm-prev-month { grid-area:2/1/3/4; }
+  .pymd-panel .wm-day-navigation .wm-next-month { grid-area:2/4/3/7; }
+}
+.pymd-panel .wm-day-body .wm-count-actions.wm-plan-only:has(.wm-add-task) { grid-template-columns:repeat(2,minmax(0,1fr)); }

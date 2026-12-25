@@ -1,0 +1,10 @@
+{
+  "name": "plan-year-month-day",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.cjs && node --check main.js",
+    "test": "node --test test/*.test.cjs"
+  }
+}

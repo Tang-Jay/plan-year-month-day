@@ -1,0 +1,65 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const source = fs.readFileSync("main.js","utf8");
+class TFile { constructor(path){this.path=path;} }
+class TFolder extends TFile {}
+class Plugin {
+  async loadData() { return null; }
+  addSettingTab() {}
+  addRibbonIcon() {}
+  registerView(name,factory){ this.factory = factory; }
+  addCommand(command){ this.commands.push(command); }
+  registerMarkdownCodeBlockProcessor(id,render){this.code=id;this.render=render;}
+}
+function run() {
+  const api = {Plugin,ItemView:class{},PluginSettingTab:class{},MarkdownRenderChild:class{},TFile,TFolder,normalizePath:p=>p};
+  const context = {module:{},require:name=>{assert.equal(name,"obsidian");return api;}};
+  vm.runInNewContext(source+"\nObject.assign(module,{parseSettings,createNotes,defaults:DEFAULTS});",context);
+  return context.module;
+}
+test("load without reading notes or loading other plugins",async()=>{
+  const {exports:Board}=run();
+  const plugin = new Board();
+  plugin.commands=[];
+  await plugin.onload();
+  assert.equal(plugin.code,"plan-ymd");
+  assert.equal(plugin.commands.length,2);
+  let inserted;
+  plugin.commands[1].editorCallback({getCursor(){return 0;},replaceRange(s){inserted=s;}});
+  assert.match(inserted,/plan-ymd\nall/);
+  let error;
+  plugin.render("..", {createEl(tag,args){error=args.text;}}, {});
+  assert.ok(error);
+  plugin.onunload();
+});
+test("reject ambiguous, hidden, absolute, or duplicate paths",()=>{
+  const {parseSettings,defaults}=run();
+  for(const tasks of ["../data.md",".settings/data.md","/tmp/file.md","a\\b.md","a/./b.md","a//b.md","doc.txt",defaults.records.toUpperCase().slice(0,-3)+".md"]) {
+    assert.throws(()=>parseSettings({...defaults,tasks}));
+  }
+  assert.throws(()=>parseSettings({...defaults,records:defaults.tasks}));
+  assert.throws(()=>parseSettings({...defaults,presets:"A=0"}));
+  assert.throws(()=>parseSettings({...defaults,presets:"数学３=15\n数学三=29"}));
+  const cfg=parseSettings({...defaults,presets:"题=12\n模拟题=23"});
+  assert.equal(cfg.rules[0].amount,23);
+});
+test("explicit setup creates only missing data files and is idempotent",async()=>{
+  const {parseSettings,createNotes,defaults}=run();
+  const cfg=parseSettings(defaults);
+  const files=new Map(), writes=[];
+  const vault = {
+    getAbstractFileByPath:p=>files.get(p),
+    async createFolder(p){files.set(p,new TFolder(p));},
+    async create(p,s){assert(!files.has(p)); files.set(p,new TFile(p)); writes.push([p,s]);}
+  };
+  const existing = new TFile(cfg.tasks);
+  files.set(cfg.tasks,existing);
+  await createNotes(vault,cfg);
+  await createNotes(vault,cfg);
+  assert.equal(writes.length,1);
+  assert.equal(writes[0][0],cfg.records);
+  assert.match(writes[0][1],/## 每日记录\n\n\| 日期 \|/);
+  assert.equal(files.get(cfg.tasks),existing);
+});
