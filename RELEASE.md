@@ -1,11 +1,11 @@
-# Plan-Year-Month-Day 1.0.1
+# Plan-Year-Month-Day 1.0.2
 
-- Keep the subject and progress columns visible while scrolling across the month.
-- Reflow daily navigation and task buttons when a pane changes width. Make keyboard focus and the selected task clearer in the removal dialog.
-- Replace the CSS rules flagged in the 1.0.0 review. Existing notes and settings require no migration.
+The left ribbon and board tab now use the same pie chart icon as the community listing. Click it to open the board. The command palette entry uses the same icon.
 
-月表横向滚动时固定科目与进度列。调整窗口宽度时，导航和操作按钮随看板宽度换行。删除任务时，键盘焦点和选中项更清晰。原有笔记和设置无需迁移。
+The older study dashboard's monthly goals remain visible even if a subject has no scheduled task. An explicit schedule takes priority. No changes to existing notes or settings are required.
 
-Checked with Node.js 24, an isolated Chromium test at ten viewport widths and in-memory data in Obsidian 1.16.2 on macOS. Physical mobile devices were not tested.
+左侧功能区、看板标签页与插件市场统一使用圆形进度图标。点击即可打开学习看板。兼容旧版学习记录表中只有月度目标的科目，已排期的任务按计划月份显示。
+
+Checked with Node.js 24, Chromium at ten viewport widths, and the ribbon and board in Obsidian 1.16.2 on macOS. Physical mobile devices were not tested.
 
 [Installation](https://github.com/Tang-Jay/plan-year-month-day#manual-installation) · [中文说明](https://github.com/Tang-Jay/plan-year-month-day/blob/main/README.zh-CN.md)

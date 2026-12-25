@@ -1,3 +1,21 @@
+// Older study logs also track subjects with only a monthly goal.
+// A task explicitly scheduled in any month takes precedence over legacy goals.
+function monthSubjectNames(plan, month, legacyGoals) {
+  const names = new Set((plan.get(month) ?? []).map(t=>t.name));
+  if (legacyGoals?.size) {
+    const scheduled = new Set();
+    for (const [key,tasks] of plan) {
+      if (key.length === 7) for (const task of tasks) scheduled.add(task.name);
+    }
+    for (const id of legacyGoals.keys()) {
+      if (!id.startsWith(month + "|")) continue;
+      const name = id.slice(month.length + 1);
+      if (!scheduled.has(name)) names.add(name);
+    }
+  }
+  return names;
+}
+
 let nextControlId = 0;
 // A single controller owns one panel, including its listeners and dialogs.
 function mountPanel(app, root, settings, view) {
@@ -38,11 +56,11 @@ function mountPanel(app, root, settings, view) {
   let goals = new Map();
   let warnings = [];
   let recordNames = [];
-  // Monthly tasks alone feed the daily cards and matrix. Date-specific tasks stay on the calendar.
+  let legacyLog = false;
   const palette = ["#0D9488","#6564D3","#C43973","#287EC0","#A86514","#54841B"];
   function subjectsFor(date) {
-    const tasks = planItems.get(keyOf(date).slice(0,7)) ?? [];
-    return Array.from(new Set(tasks.map(t=>t.name)), (name,i) => {
+    const names = monthSubjectNames(planItems, keyOf(date).slice(0,7), legacyLog ? goals : null);
+    return Array.from(names, (name,i) => {
       const suffix = normalizeLabel(name);
       const rule = settings.rules.find(item=>suffix.endsWith(item.key));
       return {name, unit:"次", color:palette[(rule?.color ?? i)%palette.length], defaultTotal:rule?.amount};
@@ -86,7 +104,7 @@ function mountPanel(app, root, settings, view) {
       map.set(key, rows);
       if (rows.length === 2) issues.push(key + " 日期重复，当天暂不统计");
     }
-    return {lines, start, end:i, names, map, issues};
+    return {lines, start, end:i, names, map, issues, legacy:lines[heading].trim()==="## 学习记录"};
   }
   // 首次保存时才在计数记录表上方建立月度目标表。目标不计入实际完成次数。
   const goalHeader = "| 月份 | 科目 | 目标总数 | 单位 |";
@@ -147,6 +165,7 @@ function mountPanel(app, root, settings, view) {
     if (!active || ticket !== revision) return;
     const log = parseLog(text);
     recordError = "";
+    legacyLog = log.legacy;
     pageMap = log.map;
     recordNames = log.names;
     warnings = log.issues;

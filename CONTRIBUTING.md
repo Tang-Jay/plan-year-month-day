@@ -12,7 +12,7 @@ npm run build
 npm test
 ```
 
-Edit the files in `src/` and the scoped rules in `styles.css`. The build generates `main.js`. Copy the built script, `manifest.json` and `styles.css` to `.obsidian/plugins/plan-year-month-day/` in the test vault. Enable the plugin and open the calendar on the ribbon.
+Edit the files in `src/` and the scoped rules in `styles.css`. The build generates `main.js`. Copy the built script, `manifest.json` and `styles.css` to `.obsidian/plugins/plan-year-month-day/` in the test vault. Enable the plugin and open the board with the pie chart icon on the ribbon.
 
 ## Before opening a pull request
 

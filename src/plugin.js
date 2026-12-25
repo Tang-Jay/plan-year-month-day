@@ -1,3 +1,5 @@
+const BOARD_ICON = "chart-pie";
+
 class PlanView extends ItemView {
   constructor(leaf, plugin) {
     super(leaf);
@@ -5,7 +7,7 @@ class PlanView extends ItemView {
   }
   getViewType() { return VIEW_TYPE; }
   getDisplayText() { return "学习看板"; }
-  getIcon() { return "calendar-days"; }
+  getIcon() { return BOARD_ICON; }
   async onOpen() {
     this.contentEl.classList.add("pymd-view");
     this.disposeBoard = this.board.attach(this.contentEl,"all");
@@ -34,8 +36,8 @@ module.exports = class PlanYearMonthDay extends Plugin {
     this.addSettingTab(new BoardSettings(this.app,this));
     this.registerView(VIEW_TYPE,leaf=>new PlanView(leaf,this));
     const open = () => this.openBoard().catch(error=>new Notice(error.message));
-    this.addRibbonIcon("calendar-days","打开学习看板",open);
-    this.addCommand({id:"open-board",name:"打开学习看板",callback:open});
+    this.addRibbonIcon(BOARD_ICON,"打开学习看板",open);
+    this.addCommand({id:"open-board",name:"打开学习看板",icon:BOARD_ICON,callback:open});
     this.addCommand({id:"insert-board",name:"插入学习看板",editorCallback:editor=>{
       editor.replaceRange("\n```plan-ymd\nall\n```\n",editor.getCursor());
     }});

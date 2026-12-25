@@ -8,7 +8,7 @@ class TFolder extends TFile {}
 class Plugin {
   async loadData() { return null; }
   addSettingTab() {}
-  addRibbonIcon() {}
+  addRibbonIcon(icon,title,callback) { this.ribbon = {icon,title,callback}; }
   registerView(name,factory){ this.factory = factory; }
   addCommand(command){ this.commands.push(command); }
   registerMarkdownCodeBlockProcessor(id,render){this.code=id;this.render=render;}
@@ -16,7 +16,7 @@ class Plugin {
 function run() {
   const api = {Plugin,ItemView:class{},PluginSettingTab:class{},MarkdownRenderChild:class{},TFile,TFolder,normalizePath:p=>p};
   const context = {module:{},require:name=>{assert.equal(name,"obsidian");return api;}};
-  vm.runInNewContext(source+"\nObject.assign(module,{parseSettings,createNotes,defaults:DEFAULTS});",context);
+  vm.runInNewContext(source+"\nObject.assign(module,{parseSettings,createNotes,monthSubjectNames,defaults:DEFAULTS});",context);
   return context.module;
 }
 test("load without reading notes or loading other plugins",async()=>{
@@ -26,6 +26,12 @@ test("load without reading notes or loading other plugins",async()=>{
   await plugin.onload();
   assert.equal(plugin.code,"plan-ymd");
   assert.equal(plugin.commands.length,2);
+  assert.equal(plugin.ribbon.icon,"chart-pie");
+  assert.equal(plugin.ribbon.title,"打开学习看板");
+  assert.equal(plugin.factory({}).getIcon(),plugin.ribbon.icon);
+  const command=plugin.commands.find(c=>c.id==="open-board");
+  assert.equal(command.icon,plugin.ribbon.icon);
+  assert.equal(command.callback,plugin.ribbon.callback);
   let inserted;
   plugin.commands[1].editorCallback({getCursor(){return 0;},replaceRange(s){inserted=s;}});
   assert.match(inserted,/plan-ymd\nall/);
@@ -68,4 +74,14 @@ test("board styles avoid expensive relational selectors and forced overrides",()
   const css=fs.readFileSync("styles.css","utf8").replace(/\/\*[\s\S]*?\*\//g,"");
   assert.doesNotMatch(css, /!\s*important\b/i);
   assert.doesNotMatch(css, /:has\s*\(/i);
+});
+
+test("legacy goals stay local to their month and never override an explicit schedule",()=>{
+  const {monthSubjectNames}=run();
+  const plan=new Map([["2028-03",[{name:"reading"}]],["2028-04-02",[{name:"writing"}]]]);
+  const goals=new Map([["2028-02|writing",{}],["2028-02|reading",{}],["2028-03|reading",{}]]);
+  assert.deepEqual([...monthSubjectNames(plan,"2028-02",goals)],["writing"]);
+  assert.deepEqual([...monthSubjectNames(plan,"2028-03",goals)],["reading"]);
+  assert.deepEqual([...monthSubjectNames(plan,"2028-04",goals)],[]);
+  assert.deepEqual([...monthSubjectNames(plan,"2028-02",null)],[]);
 });

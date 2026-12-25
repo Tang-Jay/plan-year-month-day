@@ -10,7 +10,7 @@ Set a target of 20 reading exercises in March. Log two today and see your runnin
 
 The interface is in Simplified Chinese. Use Obsidian 1.16.2 or later. No other plugin is required.
 
-1. Enable the plugin and choose the calendar icon on the ribbon. You can also search for **Plan-Year-Month-Day** in the command palette.
+1. Enable the plugin and choose the pie chart icon on the left ribbon. You can also search for **Plan-Year-Month-Day** in the command palette.
 2. The first screen lists the missing notes. Choose the setup button to create them. To reuse compatible files, set their vault-relative paths in plugin settings first. Changing paths does not move data.
 3. Use the first action below the daily cards. Enter a name, keep the monthly option selected and save. Click the goal on the card to set a total for this month.
 4. Use the third action for the day's count, or the fourth for a month-to-date total. With the daily card focused, Alt or Option + Shift + N adds a task. Alt or Option + Shift + D opens the removal picker. Select one task and confirm to remove it.
@@ -45,6 +45,8 @@ Replace `all` with `day`, `month` or `year` to show one section. All blocks use 
 ## Local data
 
 The default folder is `Plan-Year-Month-Day/`. One Markdown note stores tasks grouped by month, the other stores goals and daily counts in tables. Use dedicated files and keep their headings and columns intact. Setup leaves existing notes untouched. Changes are written to the configured notes when you save, confirm removal or toggle a card checkbox. Back up important records before editing by hand. Disabling the plugin leaves the notes in place.
+
+For logs imported from the older study dashboard, a goal without any matching monthly task appears in its own month. An explicit monthly schedule takes priority. Newly created logs show scheduled monthly tasks only.
 
 The insert command also inserts a display block at the cursor in the active note. Settings are stored in the standard plugin data file. The plugin works offline without telemetry, network requests, accounts, fees or access to files outside your vault.
 
