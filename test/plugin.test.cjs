@@ -16,7 +16,7 @@ class Plugin {
 function run() {
   const api = {Plugin,ItemView:class{},PluginSettingTab:class{},MarkdownRenderChild:class{},TFile,TFolder,normalizePath:p=>p};
   const context = {module:{},require:name=>{assert.equal(name,"obsidian");return api;}};
-  vm.runInNewContext(source+"\nObject.assign(module,{parseSettings,createNotes,monthSubjectNames,defaults:DEFAULTS});",context);
+  vm.runInNewContext(source+"\nObject.assign(module,{parseSettings,createNotes,monthSubjectNames,calendarYears,calendarSelection,defaults:DEFAULTS});",context);
   return context.module;
 }
 test("load without reading notes or loading other plugins",async()=>{
@@ -84,4 +84,34 @@ test("legacy goals stay local to their month and never override an explicit sche
   assert.deepEqual([...monthSubjectNames(plan,"2028-03",goals)],["reading"]);
   assert.deepEqual([...monthSubjectNames(plan,"2028-04",goals)],[]);
   assert.deepEqual([...monthSubjectNames(plan,"2028-02",null)],[]);
+});
+
+test("annual view counts dated and monthly tasks without counting week or year headings",()=>{
+  const {calendarYears,calendarSelection}=run();
+  const years=calendarYears(new Map([
+    ["2027-12-18",[{done:false}]],["2027-01",[{},{},{done:true}]],
+    ["2026-12",[]],["2026",[{}]],["W:2026-12-21",[{}]],["2025-11",[{}]]
+  ]));
+  assert.deepEqual([...years.keys()],[2025,2027]);
+  assert.equal(years.get(2027).monthly,3);
+  assert.equal(years.get(2027).dated,1);
+  assert.equal(calendarSelection(years,2026),2027);
+  assert.equal(calendarSelection(years,2025),2025);
+  assert.equal(calendarSelection(years,2028),2027);
+  assert.equal(calendarSelection(years,2026,undefined,2024),2024);
+  assert.equal(calendarSelection(new Map(),2026),2026);
+});
+
+test("follow a newly scheduled task across years and preserve navigation on ordinary reloads",()=>{
+  const {calendarYears,calendarSelection}=run();
+  const prev=calendarYears(new Map([["2026-02",[{}]]]));
+  const plan=new Map([["2026-02",[{done:true}]], ["2028-02-29",[{}]]]);
+  const next=calendarYears(plan);
+  assert.equal(calendarSelection(next,2026,prev,2026),2028);
+  assert.equal(calendarSelection(next,2026,next,2025),2025);
+  assert.equal(calendarSelection(prev,2026,next,2025),2025);
+  plan.set("2028-07",[{}]);
+  assert.equal(calendarSelection(calendarYears(plan),2026,next,2026),2028);
+  plan.set("2030-04",[{}]);
+  assert.equal(calendarSelection(calendarYears(plan),2026,next,2026),2026);
 });

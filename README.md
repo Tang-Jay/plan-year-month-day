@@ -21,6 +21,8 @@ The interface is in Simplified Chinese. Use Obsidian 1.16.2 or later. No other p
 
 Select a month heading to plan a goal or select a date to schedule a one-off task. Click a listed task to edit or mark it complete, then save. The last button in the calendar header expands or collapses the year. Each section navigates independently. You can plan ahead, but actual counts are limited to today and earlier.
 
+The calendar opens on this year if it has tasks. Otherwise it shows the next year with plans, or the most recent past year with tasks. If there are no tasks, it opens on this year. Use the shortcuts beneath the heading to switch to another year with tasks. Adding a task for a different year brings that year into view. Each month lists all its tasks, labeled by month or day.
+
 ## What gets saved
 
 | Action | Result |

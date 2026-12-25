@@ -1,11 +1,11 @@
-# Plan-Year-Month-Day 1.0.3
+# Plan-Year-Month-Day 1.0.4
 
-**Monthly task deletion now clears the task’s daily counts and custom target for the selected month.** Check the month and task name before confirming. This applies both to the daily removal picker and to removals saved from the annual calendar. You can cancel before saving.
+The annual calendar opens on a year with tasks even when this year is empty. Jump between years from the task summary, or add a task in another year to bring it into view. Monthly lists grow to show every task. Each entry shows a month label or its scheduled day.
 
-Checking off a task preserves its history. Removing a dated task has no effect on monthly counts. Updating the plugin does not remove any existing records.
+年历优先显示今年的任务。今年为空时，自动定位到下一个有任务的年份，只有往年有任务时显示最近的往年。标题下方区分月任务与日任务，可一键跳到其他有任务的年份。跨年新增任务后会自动切换年份。每月列表随任务数量展开，无需在卡片内滚动。
 
-**删除月任务会清除该任务在所选月份的每日计数和单独设置的目标。** 每日记录和年历都在保存前提示影响范围。勾选完成会保留记录。删除日任务不会影响同名月任务。升级本身不会清除任何计数。
+This update changes the calendar display only. Existing tasks, targets and logs stay in place.
 
-Tested with Node.js 24 and isolated Chromium using synthetic notes. Tests cover cancellation, same-name tasks across months, legacy goals, stale edits and failed writes. Physical mobile devices were not tested.
+Tested with Node.js and isolated Chromium using sample notes, including cross-year scheduling, leap days, expanded calendars and narrow layouts. Physical mobile devices were not tested.
 
 [Installation](https://github.com/Tang-Jay/plan-year-month-day#manual-installation) · [中文说明](https://github.com/Tang-Jay/plan-year-month-day/blob/main/README.zh-CN.md)

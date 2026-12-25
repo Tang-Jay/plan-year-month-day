@@ -16,6 +16,36 @@ function monthSubjectNames(plan, month, legacyGoals) {
   return names;
 }
 
+function calendarYears(items) {
+  const years = new Map();
+  for (const [key, tasks] of items) {
+    // The calendar renders month and date keys, excluding undated year/week goals.
+    if (!/^[1-9]\d{3}-\d{2}(?:-\d{2})?$/.test(key) || !tasks.length) continue;
+    const year = Number(key.slice(0, 4));
+    const counts = years.get(year) ?? {monthly: 0, dated: 0};
+    if (key.length === 7) counts.monthly += tasks.length;
+    else counts.dated += tasks.length;
+    years.set(year, counts);
+  }
+  return new Map([...years].sort(([a], [b]) => a - b));
+}
+
+function calendarSelection(years, current, previous, selected) {
+  if (!previous) {
+    const available = [...years.keys()];
+    return selected ?? available.find(year => year >= current) ?? available.at(-1) ?? current;
+  }
+  // Follow one newly scheduled year. Reloads, completions and bulk edits keep the selection.
+  let added;
+  for (const [year, counts] of years) {
+    const before = previous.get(year);
+    if (counts.monthly + counts.dated <= (before ? before.monthly + before.dated : 0)) continue;
+    if (added !== undefined) return selected;
+    added = year;
+  }
+  return added ?? selected;
+}
+
 let nextControlId = 0;
 // A single controller owns one panel, including its listeners and dialogs.
 function mountPanel(app, root, settings, view) {
@@ -50,7 +80,6 @@ function mountPanel(app, root, settings, view) {
     return parseDay(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
   }
   let today = localToday();
-  const startYear = today.getUTCFullYear();
   const state = {day: today, month: monthOf(today)};
   let pageMap = new Map();
   let goals = new Map();
@@ -845,7 +874,7 @@ function mountPanel(app, root, settings, view) {
   const weekNames = "一二三四五六日";
   const planColors = ["#ff79a9","#ff9b56","#ffe252","#b6e84e","#38dbb1","#54c9fc",
                       "#4bd4e7","#869eff","#b997fc","#fa85cf","#ff8672","#ffc040"];
-  let planYear = startYear;
+  let planYear, yearCounts;
   function planFile() {
     const file = app.vault.getAbstractFileByPath(planPath);
     if (!(file instanceof TFile) || file.path !== planPath) throw Error("找不到任务文件 " + planPath);
@@ -894,7 +923,13 @@ function mountPanel(app, root, settings, view) {
     try {
       const text = await app.vault.read(planFile());
       if (!active || ticket !== revision) return;
-      planItems = readPlan(text).items;
+      const items = readPlan(text).items;
+      if (view === "year") {
+        const counts = calendarYears(items);
+        planYear = calendarSelection(counts, today.getUTCFullYear(), yearCounts, planYear);
+        yearCounts = counts;
+      }
+      planItems = items;
       planError = "";
     } catch (err) {
       if (active && ticket === revision) { planItems = new Map(); planError = err.message; }
@@ -1051,12 +1086,12 @@ function mountPanel(app, root, settings, view) {
     const notes = el("div","wm-plan-notes",null,card);
     if (summaries.length) {
       for (const task of summaries) {
-        const prefix = task.key === month ? "" : Number(task.key.slice(-2)) + "日";
+        const prefix = task.key === month ? "月" : Number(task.key.slice(-2)) + "日";
         const entry = button(notes,"",()=>editPlan(task.key,planItems.get(task.key).indexOf(task)),
           task.key+" · "+(task.done?"已完成 · ":"")+task.name);
         entry.classList.add("wm-plan-note");
         if (task.done) entry.classList.add("is-finished");
-        el("span","wm-plan-mark",task.done ? "✓ " + prefix : prefix || "•",entry);
+        el("span","wm-plan-mark",task.done ? "✓ " + prefix : prefix,entry);
         el("span","wm-plan-text",task.name,entry);
       }
     } else {
@@ -1076,15 +1111,26 @@ function mountPanel(app, root, settings, view) {
       planYear=year;
       refreshCalendars();
     }
-    button(years,"‹",()=>switchYear(planYear-1),"上一年");
-    const year = el("strong","",planYear+" 年",years);
+    const shownYear = planYear ?? today.getUTCFullYear();
+    button(years,"‹",()=>switchYear(shownYear-1),"上一年");
+    const year = el("strong","",shownYear+" 年",years);
     year.setAttribute("aria-live","polite");
-    button(years,"›",()=>switchYear(planYear+1),"下一年");
+    button(years,"›",()=>switchYear(shownYear+1),"下一年");
     button(tools,"今年",()=>switchYear(localToday().getUTCFullYear()),"回到今年");
     button(tools,expanded ? "收起" : "展开",()=>expanded ? host.parentElement.close() : expandCalendar(),
       expanded ? "收起年历" : "展开年历");
     if (planError) { el("p","wm-message",planError,host); return; }
-    el("p","wm-plan-help","点日期写当天任务，点月份写月任务。点下方任务可修改或勾选完成。",host);
+    const summary = el("div","wm-plan-summary",null,host);
+    const selected = yearCounts.get(planYear);
+    const label = (year, counts) => year + " 年 · 月任务 " + counts.monthly + " · 日任务 " + counts.dated;
+    el("span","wm-plan-total",selected ? label(planYear,selected) : planYear + " 年暂无任务",summary);
+    for (const [year, counts] of yearCounts) {
+      if (year === planYear) continue;
+      const link = button(summary,year+" 年 · "+(counts.monthly+counts.dated)+" 项 ›",
+        ()=>switchYear(year),"查看 "+label(year,counts));
+      link.classList.add("wm-plan-jump");
+    }
+    el("p","wm-plan-help","点月份添加月任务，点日期添加日任务。点下方任务可编辑或勾选完成。",host);
     const grid=el("div","wm-plan-grid",null,host);
     for (let m=0; m<12; m++) renderPlanMonth(grid,m);
   }

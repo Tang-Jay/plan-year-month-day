@@ -149,6 +149,11 @@
 .pymd-panel .wm-plan-years button { padding:0; min-width:30px; color:white; font-size:21px; border:0; background:none; }
 .pymd-panel .wm-plan-years button:hover { background:#ffffff26; }
 .pymd-panel p.wm-plan-help { color:var(--text-muted); font-size:12px; line-height:1.55; margin:9px 0 12px; }
+.pymd-panel .wm-plan-summary { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:12px; line-height:1.5; font-variant-numeric:tabular-nums; }
+.pymd-panel .wm-plan-total { font-weight:650; color:var(--text-normal); margin-right:4px; }
+.pymd-panel .wm-plan-summary button.wm-plan-jump { padding:4px 9px; min-height:28px; height:auto; border-radius:6px; font-size:12px; font-weight:600; background:color-mix(in srgb,var(--plan-purple) 9%,var(--background-primary)); color:var(--plan-ink); box-shadow:none; }
+.pymd-panel .wm-plan-summary button.wm-plan-jump:hover { background:color-mix(in srgb,var(--plan-purple) 16%,var(--background-primary)); }
+.pymd-panel .wm-plan-card { display:flex; flex-direction:column; }
 .pymd-panel .wm-plan-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px 10px; }
 .pymd-panel .wm-plan-card,.pymd-panel .wm-month-card {
   --month-ink:color-mix(in srgb,var(--plan-color) 38%,var(--text-normal));
@@ -198,8 +203,8 @@
 .pymd-panel .wm-plan-date.has-tasks::after,.pymd-panel .wm-plan-date.is-finished::after { content:""; position:absolute; bottom:1px; width:4px; height:4px; border-radius:50%; background:var(--month-ink); }
 .pymd-panel .wm-plan-date.is-finished::after { width:7px; height:3px; background:#17af86; border-radius:3px; }
 .pymd-panel .wm-plan-card .wm-plan-date:hover,.pymd-panel .wm-plan-notes button:hover { background:color-mix(in srgb,var(--plan-color) 27%,var(--background-primary)); }
-.pymd-panel .wm-plan-notes { height:68px; overflow:auto; scrollbar-width:thin; border-top:1px solid var(--wm-border); background:var(--month-paper); }
-.pymd-panel .wm-plan-notes button { justify-content:flex-start; padding:5px 7px; gap:5px; min-height:32px; text-align:left; font-size:12px; line-height:1.5; border-bottom:1px dotted color-mix(in srgb,var(--month-ink) 27%,transparent); }
+.pymd-panel .wm-plan-notes { flex:1 0 auto; min-height:68px; border-top:1px solid var(--wm-border); background:var(--month-paper); }
+.pymd-panel .wm-plan-notes button { justify-content:flex-start; white-space:normal; padding:5px 7px; gap:5px; min-height:32px; text-align:left; font-size:12px; line-height:1.5; border-bottom:1px dotted color-mix(in srgb,var(--month-ink) 27%,transparent); }
 .pymd-panel .wm-plan-note .wm-plan-mark { font-weight:700; color:var(--month-ink); flex:none; }
 .pymd-panel .wm-plan-note .wm-plan-text { display:block; min-width:0; white-space:normal; overflow-wrap:anywhere; }
 .pymd-panel .wm-plan-note.is-finished .wm-plan-text { text-decoration:line-through; color:var(--text-muted); }
