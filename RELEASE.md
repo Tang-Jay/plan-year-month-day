@@ -1,11 +1,11 @@
-# Plan-Year-Month-Day 1.0.2
+# Plan-Year-Month-Day 1.0.3
 
-The left ribbon and board tab now use the same pie chart icon as the community listing. Click it to open the board. The command palette entry uses the same icon.
+**Monthly task deletion now clears the task’s daily counts and custom target for the selected month.** Check the month and task name before confirming. This applies both to the daily removal picker and to removals saved from the annual calendar. You can cancel before saving.
 
-The older study dashboard's monthly goals remain visible even if a subject has no scheduled task. An explicit schedule takes priority. No changes to existing notes or settings are required.
+Checking off a task preserves its history. Removing a dated task has no effect on monthly counts. Updating the plugin does not remove any existing records.
 
-左侧功能区、看板标签页与插件市场统一使用圆形进度图标。点击即可打开学习看板。兼容旧版学习记录表中只有月度目标的科目，已排期的任务按计划月份显示。
+**删除月任务会清除该任务在所选月份的每日计数和单独设置的目标。** 每日记录和年历都在保存前提示影响范围。勾选完成会保留记录。删除日任务不会影响同名月任务。升级本身不会清除任何计数。
 
-Checked with Node.js 24, Chromium at ten viewport widths, and the ribbon and board in Obsidian 1.16.2 on macOS. Physical mobile devices were not tested.
+Tested with Node.js 24 and isolated Chromium using synthetic notes. Tests cover cancellation, same-name tasks across months, legacy goals, stale edits and failed writes. Physical mobile devices were not tested.
 
 [Installation](https://github.com/Tang-Jay/plan-year-month-day#manual-installation) · [中文说明](https://github.com/Tang-Jay/plan-year-month-day/blob/main/README.zh-CN.md)

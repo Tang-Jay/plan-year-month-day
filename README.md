@@ -1,6 +1,6 @@
 # Plan-Year-Month-Day
 
-Set a target of 20 reading exercises in March. Log two today and see your running total and percentage change on the daily card and the monthly grid. Put your mock exam on a specific calendar date without adding it to your counters.
+Turn “read more” into a goal you can finish. Set a target of 20 chapters this month. Log three chapters one day and two the next. The daily card and monthly grid now show 5/20, or 25%. Use the yearly calendar to plan your next goal and schedule milestones.
 
 [Download the latest release](https://github.com/Tang-Jay/plan-year-month-day/releases/latest) · [Read in Simplified Chinese](README.zh-CN.md)
 
@@ -13,7 +13,7 @@ The interface is in Simplified Chinese. Use Obsidian 1.16.2 or later. No other p
 1. Enable the plugin and choose the pie chart icon on the left ribbon. You can also search for **Plan-Year-Month-Day** in the command palette.
 2. The first screen lists the missing notes. Choose the setup button to create them. To reuse compatible files, set their vault-relative paths in plugin settings first. Changing paths does not move data.
 3. Use the first action below the daily cards. Enter a name, keep the monthly option selected and save. Click the goal on the card to set a total for this month.
-4. Use the third action for the day's count, or the fourth for a month-to-date total. With the daily card focused, Alt or Option + Shift + N adds a task. Alt or Option + Shift + D opens the removal picker. Select one task and confirm to remove it.
+4. Use the third action for the day's count, or the fourth for a month-to-date total. With the daily card focused, Alt or Option + Shift + N adds a task. Alt or Option + Shift + D opens the removal picker. Select a task and check its month or date before confirming.
 
 ## Calendar
 
@@ -28,7 +28,9 @@ Select a month heading to plan a goal or select a date to schedule a one-off tas
 | Daily count | Saving again replaces the selected day's count. Zero means recorded, a blank means missing. |
 | Cumulative count | The new total minus earlier counts in this month replaces only the selected day's count. A lower total requires correcting earlier days first. |
 | Monthly grid | A dashed circle is unfilled. A filled cell shows the cumulative total through that date. Click either to review or enter counts. The percentage caps at 100% and the ratio keeps the actual total. |
-| Edit or remove a task | A checkbox is independent of the count. Removing a task preserves its historical totals. Counts are matched by name, so renaming does not migrate them. Reusing a name in the same month reconnects its history. |
+| Complete or rename | Checking a task keeps its counts. Counts are linked by name and do not migrate when a task is renamed. |
+| Delete a monthly task | Confirmation clears its daily counts and target for the selected month, including zero entries. Recreating it starts with a blank log. Default targets still apply. The same rule applies when saving removals on the yearly calendar. |
+| Delete a dated task | Only that dated task is removed. Other months, tasks and counts stay intact. |
 
 The settings contain two editable exam presets for a math and an English paper, with targets of 23 and 48. Each line pairs a task name suffix with a positive integer using an equals sign. Longer matches win. Clear the list to disable presets. A goal set on a card overrides the preset for that month. An unset target displays **XX**.
 

@@ -470,9 +470,11 @@ function mountPanel(app, root, settings, view) {
     render();
   }
   // 弹窗打开时重读任务，保存前由 updatePlan 检查并发修改。
+  const taskWriter = taskChanges({vault:app.vault,planFile,recordFile,readPlan,updatePlan,parseLog,parseGoals});
   async function quickTask(date, removing) {
     const file = planFile();
     const {items} = readPlan(await app.vault.read(file));
+    const baseline = removing ? await taskWriter.snapshot() : null;
     if (!active || !root.isConnected || root.querySelector("dialog[open]")) return;
     const selected = keyOf(date);
     const {dialog,body} = detailDialog(removing ? "删除任务" : "新增任务");
@@ -483,11 +485,11 @@ function mountPanel(app, root, settings, view) {
     const actions = el("div","wm-task-actions",null,body);
     const cancel = button(actions,"取消",()=>dialog.close());
     let focus, busy = false;
-    async function commit(key, edits, text) {
+    async function commit(key, edits, text, standalone) {
       if (busy) return;
       busy = true;
       try {
-        await app.vault.process(planFile(),source=>updatePlan(source,key,items.get(key) ?? [],edits));
+        await taskWriter.save(key,items.get(key) ?? [],edits,baseline,standalone);
         dialog.close();
         if (!active) return;
         await reload();
@@ -574,6 +576,7 @@ function mountPanel(app, root, settings, view) {
       focus = name;
     } else {
       const tasks = [...items.values()].flat().filter(t=>t.key.length===7 || parseDay(t.key));
+      tasks.push(...taskWriter.goalOnly(items,baseline));
       const rank = t => t.key===selected ? 0 : t.key.startsWith(selected.slice(0,7)) ? 1 : t.key>selected ? 2 : 3;
       tasks.sort((a,b)=>rank(a)-rank(b) || (rank(a)===3 ? b.key.localeCompare(a.key) : a.key.localeCompare(b.key)));
       if (!tasks.length) {
@@ -590,25 +593,26 @@ function mountPanel(app, root, settings, view) {
         const remove = button(actions,"确认删除",async()=>{
           if (!choice) return;
           const {key,name} = choice;
-          const edits = items.get(key).map(t=>t===choice ? {remove:true} : t);
-          await commit(key,edits,"已删除 · " + key + " · " + name);
+          const edits = choice.goalOnly ? [] : items.get(key).map(t=>t===choice ? {remove:true} : t);
+          await commit(key, edits, (key.length===7 ? "已删除并清除计数 · " : "已删除日任务 · ") + key + " · " + name, choice.goalOnly ? choice : null);
         });
         remove.classList.add("mod-warning");
         function filter() {
           choice = null;
+          remove.textContent = "确认删除";
           remove.disabled = true;
           list.replaceChildren();
           let selectedRow = null;
           const term = search.value.trim().toLowerCase();
           const matches = tasks.filter(t=>(t.key+" "+t.name).toLowerCase().includes(term));
-          hint.textContent = matches.length ? "选择一条任务后确认删除。计数保持不变。" : "没有匹配的任务。";
+          hint.textContent = matches.length ? "选择一项。删除月任务会清除该月计数和目标，其他月份不受影响。" : "没有匹配的任务。";
           for (const t of matches) {
             const row = el("label","wm-task-choice",null,list);
             const radio = el("input","",null,row);
             radio.type="radio";
             radio.name = dialog.getAttribute("aria-labelledby");
             const caption = el("span","",null,row);
-            el("small","",t.key + (t.key===selected ? " · 所选日期" : t.key.length===7 ? " · 月任务" : "") + (t.done ? " · 已完成" : ""),caption);
+            el("small","",t.key + (t.key===selected ? " · 所选日期" : t.goalOnly ? " · 月度目标" : t.key.length===7 ? " · 月任务" : " · 日任务") + (t.done ? " · 已完成" : ""),caption);
             el("span","",t.name,caption);
             radio.addEventListener("change",()=>{
               selectedRow?.classList.remove("is-selected");
@@ -616,7 +620,11 @@ function mountPanel(app, root, settings, view) {
               row.classList.add("is-selected");
               choice = t;
               remove.disabled = false;
-              hint.textContent = "将删除 " + t.key + " 的「" + t.name + "」。";
+              const monthly = t.key.length === 7;
+              remove.textContent = monthly ? "删除并清除计数" : "确认删除";
+              hint.textContent = monthly
+                ? "将删除「" + t.name + "」，并清除 " + t.key + " 的计数和目标。其他月份不受影响。"
+                : "仅删除 " + t.key + " 的日任务「" + t.name + "」。同名月任务不受影响。";
             });
           }
         }
@@ -941,6 +949,7 @@ function mountPanel(app, root, settings, view) {
 
   function editPlan(key, focusIndex = -1) {
     const tasks = planItems.get(key) ?? [];
+    const baseline = key.length===7 && tasks.length ? taskWriter.snapshot() : null;
     const date = parseDay(key);
     const title = date ? monthLabel(date) + " " + date.getUTCDate() + " 日 · 周" + weekNames[(date.getUTCDay()+6)%7]
       : key.startsWith("W:") ? key.slice(2) + " 起 · 周任务"
@@ -969,6 +978,11 @@ function mountPanel(app, root, settings, view) {
         row.classList.toggle("is-removing",field.remove);
         input.disabled = check.disabled = field.remove;
         toggle.textContent = field.remove ? "撤销" : "移除";
+        const deleting = key.length===7 && tasks.some((_,i)=>fields[i].remove);
+        status.textContent = deleting ? "保存将同时清除所移除任务在 " + key + " 的计数和目标。其他月份不受影响。" : defaultHint;
+        save.textContent = deleting ? "保存并清除计数" : "保存";
+        save.classList.toggle("mod-warning",deleting);
+        save.classList.toggle("mod-cta",!deleting);
       });
       toggle.classList.add("wm-plan-remove");
       input.addEventListener("keydown", e => {
@@ -982,6 +996,7 @@ function mountPanel(app, root, settings, view) {
     tasks.forEach(addRow);
     const next = addRow();
     const status = el("div","wm-plan-hint", key.length===7 ? "保存后生效。计数按名称关联，改名不会迁移历史计数。" : "勾选表示完成，保存后生效。",body);
+    const defaultHint = status.textContent;
     status.setAttribute("role","status");
     const actions = el("div","wm-plan-actions",null,body);
     button(actions,"＋ 再加一条",()=>addRow().focus());
@@ -993,7 +1008,7 @@ function mountPanel(app, root, settings, view) {
         return;
       }
       try {
-        await app.vault.process(planFile(),text=>updatePlan(text,key,tasks,edits));
+        await taskWriter.save(key,tasks,edits,baseline);
         dialog.close();
         await reload();
       } catch (err) {
