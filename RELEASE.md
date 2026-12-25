@@ -1,9 +1,11 @@
-# Plan-Year-Month-Day 1.0.0
+# Plan-Year-Month-Day 1.0.1
 
-Plan monthly tasks, schedule individual dates and track daily and cumulative counts in local Markdown. Open the calendar ribbon or embed a single panel in a note. The interface is in Simplified Chinese.
+- Keep the subject and progress columns visible while scrolling across the month.
+- Reflow daily navigation and task buttons when a pane changes width. Make keyboard focus and the selected task clearer in the removal dialog.
+- Replace the CSS rules flagged in the 1.0.0 review. Existing notes and settings require no migration.
 
-年历点月份写月计划，点日期安排单日任务。每日记录和月表同步累计进度，支持自定义目标、补记和快捷增删。启用后点左侧日历，按提示创建专用笔记即可开始。
+月表横向滚动时固定科目与进度列。调整窗口宽度时，导航和操作按钮随看板宽度换行。删除任务时，键盘焦点和选中项更清晰。原有笔记和设置无需迁移。
 
-Tested with Node.js 24, an isolated Chromium interface using simulated files, and a panel smoke test with in-memory data in Obsidian 1.16.2 on macOS. Mobile devices were not tested.
+Checked with Node.js 24, an isolated Chromium test at ten viewport widths and in-memory data in Obsidian 1.16.2 on macOS. Physical mobile devices were not tested.
 
 [Installation](https://github.com/Tang-Jay/plan-year-month-day#manual-installation) · [中文说明](https://github.com/Tang-Jay/plan-year-month-day/blob/main/README.zh-CN.md)

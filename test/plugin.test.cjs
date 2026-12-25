@@ -63,3 +63,9 @@ test("explicit setup creates only missing data files and is idempotent",async()=
   assert.match(writes[0][1],/## 每日记录\n\n\| 日期 \|/);
   assert.equal(files.get(cfg.tasks),existing);
 });
+
+test("board styles avoid expensive relational selectors and forced overrides",()=>{
+  const css=fs.readFileSync("styles.css","utf8").replace(/\/\*[\s\S]*?\*\//g,"");
+  assert.doesNotMatch(css, /!\s*important\b/i);
+  assert.doesNotMatch(css, /:has\s*\(/i);
+});

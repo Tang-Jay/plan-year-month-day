@@ -579,6 +579,7 @@ function mountPanel(app, root, settings, view) {
           choice = null;
           remove.disabled = true;
           list.replaceChildren();
+          let selectedRow = null;
           const term = search.value.trim().toLowerCase();
           const matches = tasks.filter(t=>(t.key+" "+t.name).toLowerCase().includes(term));
           hint.textContent = matches.length ? "选择一条任务后确认删除。计数保持不变。" : "没有匹配的任务。";
@@ -591,6 +592,9 @@ function mountPanel(app, root, settings, view) {
             el("small","",t.key + (t.key===selected ? " · 所选日期" : t.key.length===7 ? " · 月任务" : "") + (t.done ? " · 已完成" : ""),caption);
             el("span","",t.name,caption);
             radio.addEventListener("change",()=>{
+              selectedRow?.classList.remove("is-selected");
+              selectedRow = row;
+              row.classList.add("is-selected");
               choice = t;
               remove.disabled = false;
               hint.textContent = "将删除 " + t.key + " 的「" + t.name + "」。";
@@ -749,10 +753,15 @@ function mountPanel(app, root, settings, view) {
     }
     const wrap = el("div", "wm-scroll", null, parent);
     wrap.dataset.month = keyOf(start);
-    const table = el("table", "wm-matrix", null, el("div", "wm-table-frame", null, wrap));
+    const frame = el("div", "wm-table-frame", null, wrap);
+    const table = el("table", "wm-matrix", null, frame);
     const days = monthDays(start), subjectWidth = 86, progressWidth = 74;
     table.style.setProperty("--wm-subject-width", subjectWidth + "px");
     table.style.setProperty("--wm-progress-width", progressWidth + "px");
+    const cols = el("colgroup", "", null, table);
+    el("col", "wm-subject-col", null, cols);
+    el("col", "wm-progress-col", null, cols);
+    el("col", "wm-date-col", null, cols).span = days;
     const header = el("tr", "", null, el("thead", "", null, table));
     el("th", "", "科目 / 日期", header).scope = "col";
     el("th", "wm-progress", "进度", header).scope = "col";
@@ -785,9 +794,7 @@ function mountPanel(app, root, settings, view) {
     const dayWidth = Math.max(44, maxLength * 8 + 10);
     const matrixWidth = `${subjectWidth + progressWidth + days * (dayWidth + 1) + 3}px`;
     table.style.setProperty("--wm-day-width", dayWidth + "px");
-    table.style.setProperty("--wm-matrix-width", matrixWidth);
-    table.parentElement.style.width = matrixWidth;
-    table.parentElement.style.minWidth = matrixWidth;
+    frame.style.setProperty("--wm-matrix-width", matrixWidth);
   }
   function renderMonth() {
     const section = el("section", "wm-section wm-month", null, root);
@@ -1092,7 +1099,6 @@ function mountPanel(app, root, settings, view) {
   const watched = new Set(view === "year" ? [planPath] : [recordPath, planPath]);
   const observer = new win.ResizeObserver(() => {
     if (!active || !root.isConnected) return;
-    root.classList.toggle("wm-compact", root.getBoundingClientRect().width <= 560);
     todayFrameUpdates.forEach(update => update());
   });
   function render() {
@@ -1102,7 +1108,6 @@ function mountPanel(app, root, settings, view) {
     const left = previous?.dataset.month === keyOf(state.month) ? previous.scrollLeft : 0;
     todayFrameUpdates = [];
     observer.disconnect();
-    root.classList.toggle("wm-compact", root.getBoundingClientRect().width <= 560);
     root.replaceChildren();
     if (view === "year") {
       drawCalendar(el("section","wm-plan",null,root));
@@ -1120,7 +1125,7 @@ function mountPanel(app, root, settings, view) {
         renderWarnings();
       }
     }
-    observer.observe(root);
+    if (todayFrameUpdates.length) observer.observe(root);
   }
   async function reload() {
     if (!active) return;
