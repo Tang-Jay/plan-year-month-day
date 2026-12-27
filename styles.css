@@ -68,8 +68,12 @@
 .pymd-panel .wm-matrix th { font-weight: 500; font-size: .8rem; }
 .pymd-panel .wm-habit button.wm-goal { display: block; width: 100%; min-width: 0; min-height: 24px; padding: 2px 0; border: 0; border-radius: 5px; background: transparent; box-shadow: none; color: var(--text-muted); font-size: 12px; font-weight: 400; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
 .pymd-panel .wm-habit button.wm-goal:hover { background: var(--background-modifier-hover); color: inherit; }
+/* The cell sets a minimum height. Date buttons fill the row even when a subject wraps. */
+.pymd-panel .wm-table-frame > table.wm-matrix tbody td:not(.wm-progress) {
+  height:36px; padding:0;
+}
 .pymd-panel .wm-matrix button.wm-day {
-  display:block; width:100%; min-width:0; min-height:36px; padding:0; margin:0;
+  display:block; width:100%; min-width:0; height:100%; padding:0; margin:0;
   border:0; border-radius:5px; box-shadow:none; background:transparent;
   font-size:12px; line-height:1.4; font-variant-numeric:tabular-nums; text-align:center; white-space:nowrap;
   color:var(--text-muted);
