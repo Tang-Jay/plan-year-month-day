@@ -35,7 +35,7 @@ Daily cards, the monthly grid, the task editor and the calendar show the same mo
 
 Reaching a monthly target automatically checks the task on the daily card and in the editor and strikes through its title across the board. If the count falls below the target, these marks disappear unless you checked the task manually. Automatic completion leaves the checkbox in the note unchanged.
 
-Select a date in the monthly grid header to add a dated task. Dated tasks appear below monthly tasks in date order, one per row. Only the scheduled date has a progress cell. Select the date beneath the task name or the progress cell to edit or check off the task.
+Select a date in the monthly grid header to add a dated task. Dated tasks appear below monthly tasks in date order, one per row. Only the scheduled date has a progress cell. Select the total beneath the task name or the progress cell to edit or check off the task.
 
 Each dated task has a default target of one. Checking it updates the monthly grid, the daily log for that date and the calendar. Progress changes from 0/1 to 1/1 and the daily total increases by one. Unchecking it reverses the change. A monthly task with the same name keeps its own count.
 

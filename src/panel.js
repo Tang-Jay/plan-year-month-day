@@ -260,10 +260,9 @@ function mountPanel(app, root, settings, view, order) {
   function describe(r, h) {
     return r.value != null ? r.value + " " + h.unit : sourceLabel(r);
   }
-  function periodLabel(label,start,h,goal) {
-    const caption = goal ? "总数：" + goal.amount : "总数：XX";
-    const edit = button(label, caption, () => showGoal(start,h,goal),
-      monthLabel(start) + " · " + h.label + " · " + caption + (goal ? " · 修改目标" : " · 设置目标"));
+  function gridGoal(label,goal,taskLabel,action,open) {
+    const caption = "总数：" + (goal?.amount ?? "XX");
+    const edit = button(label,caption,open,taskLabel + " · " + caption + " · " + action);
     edit.classList.add("wm-goal");
     edit.setAttribute("aria-haspopup", "dialog");
   }
@@ -937,7 +936,8 @@ function mountPanel(app, root, settings, view, order) {
     for (const habit of subjects) {
       const {row,label,progress} = gridRow(body,habit.task,habit.color);
       const goal = goalFor(start,habit);
-      periodLabel(label,start,habit,goal);
+      gridGoal(label,goal,monthLabel(start)+" · "+habit.label,goal ? "修改目标" : "设置目标",
+        ()=>showGoal(start,habit,goal));
       const total = monthlyTotal(dates, date=>reading(date,habit), (date,r,running)=>{
         dayButton(el("td", columns[date.getUTCDate()-1].cls, null, row), date, habit, r, running, goal);
       });
@@ -953,9 +953,7 @@ function mountPanel(app, root, settings, view, order) {
         const {row,label,progress} = gridRow(dayBody,task,color);
         const caption = task.key + " · " + wikiLabel(task.name);
         const edit = ()=>editPlan(task.key,index);
-        const badge = button(label, Number(task.key.slice(-2))+"日 · 日任务", edit, caption+" · 编辑日任务");
-        badge.classList.add("wm-goal");
-        badge.setAttribute("aria-haspopup","dialog");
+        gridGoal(label,goal,caption,"编辑日任务",edit);
         renderMonthProgress(progress,{label:caption,color},false,value,goal);
         const ratio = countRatio(value,goal);
         for (const {key,cls} of columns) {

@@ -103,7 +103,6 @@
 }
 .pymd-panel .wm-matrix button.wm-day.wm-missing:hover::before { border-color:var(--subject); }
 .pymd-panel .wm-matrix button.wm-day:is(.wm-value,.wm-zero) {
-  background:color-mix(in srgb,var(--subject) 12%,transparent);
   color:color-mix(in srgb,var(--subject) 62%,var(--text-normal)); font-weight:650;
 }
 .pymd-panel .wm-matrix button.wm-day.wm-invalid { color:var(--text-error); }
@@ -202,8 +201,9 @@
 }
 .pymd-panel .wm-matrix button.wm-date-heading:hover { background:var(--background-modifier-hover); }
 .pymd-panel .wm-matrix button.wm-date-heading:focus-visible { outline-offset:-2px; }
-.pymd-panel .wm-month-card .wm-matrix tbody :is(.wm-habit,.wm-progress) { background:color-mix(in srgb,var(--plan-color) 6%,var(--background-primary)); }
-.pymd-panel .wm-month-card .wm-matrix tbody td.wm-weekend { background:var(--month-paper); }
+/* Tint cells directly so empty dates and disabled buttons have the same fill as counts. */
+.pymd-panel .wm-month-card .wm-matrix tbody tr:not(.wm-moving) > :is(th,td) { background:var(--month-paper); }
+.pymd-panel .wm-month-card .wm-matrix tbody td:not(.wm-progress) { border-radius:5px; }
 .pymd-panel .wm-month-card .wm-matrix .wm-habit { font-weight:650; overflow-wrap:anywhere; white-space:normal; }
 .pymd-panel .wm-month-card .wm-matrix .wm-progress { box-shadow:1px 0 0 var(--month-header); }
 .pymd-panel .wm-month-card .wm-table-frame .wm-matrix :is(th, td).wm-current-column {

@@ -1,19 +1,15 @@
-# Plan-Year-Month-Day 1.2.0
+# Plan-Year-Month-Day 1.2.1
 
 ## 更新内容
 
-- 在「月计划」表头点日期就能添加日任务。日任务按日期排在月任务下方，点进度或任务名下的日期可以编辑。
-- 日任务也会显示在当天的「每日记录」里。每项默认 1 次，勾选或撤销后，日卡、月表和年历同步更新。日任务与同名月任务分别计数。
-- 输入 `[[` 时，候选列表优先提供最近打开和计划中已引用的文件。查找其他笔记可输入完整名称、路径，或用文件夹路径加 `/` 筛选该目录。补全无需列出全库文件。
-- 调整完成任务的删除线和窄窗年历的列间距，保留双链点击和行对齐效果。
+- 月计划中，日任务名称下方显示「总数：1」。悬停可查具体日期，点击总数仍能编辑当天任务。月任务的目标和累计次数保持不变。
+- 月表的空白格、未填格、已填格和周末格使用一致的浅底色。今天保留高亮，任务名称和进度保留各自的颜色。
 
 ## What's new
 
-- Select a date in the monthly grid header to add a task. Each dated task has its own row below the monthly tasks. Select its ratio or date label to edit it.
-- A dated task also appears in the daily log for that date. Checking or unchecking it updates the daily log, monthly grid and calendar together. Each completed item counts once, independently of monthly tasks with the same name.
-- Link suggestions use recent files and links from the task plan. For other notes, enter a complete name or path, or type a folder path followed by `/` to narrow suggestions to that folder. The picker no longer enumerates all vault files.
-- Updated the CSS for completed links and narrow calendar spacing.
+- Dated tasks now show a total of one below the task name in the monthly grid. Hover over the total to see the date, or select it to edit that day's tasks. Monthly goals and counts stay independent.
+- Empty cells, unfilled days, recorded counts and weekends share the same light background. The grid keeps today's highlight and each task's progress color.
 
-Requires Obsidian 1.16.2 or later. Tested on macOS with Obsidian 1.16.2 at narrow and wide desktop widths. All 37 automated tests passed. Physical mobile devices were not tested.
+Requires Obsidian 1.16.2 or later. Tested on macOS with Obsidian 1.16.2 in narrow and wide panes. Physical mobile devices were not tested.
 
 [Installation](https://github.com/Tang-Jay/plan-year-month-day#manual-installation) · [中文说明](https://github.com/Tang-Jay/plan-year-month-day/blob/main/README.zh-CN.md)
