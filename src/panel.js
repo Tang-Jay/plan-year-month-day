@@ -1,19 +1,37 @@
 // Older study logs also track subjects with only a monthly goal.
 // A task explicitly scheduled in any month takes precedence over legacy goals.
-function monthSubjectNames(plan, month, legacyGoals) {
-  const names = new Set((plan.get(month) ?? []).map(t=>t.name));
-  if (legacyGoals?.size) {
-    const scheduled = new Set();
-    for (const [key,tasks] of plan) {
-      if (key.length === 7) for (const task of tasks) scheduled.add(task.name);
-    }
-    for (const id of legacyGoals.keys()) {
-      if (!id.startsWith(month + "|")) continue;
-      const name = id.slice(month.length + 1);
-      if (!scheduled.has(name)) names.add(name);
+function withMonthlyGoals(plan, legacyGoals, records) {
+  if (!legacyGoals?.size) return plan;
+  const result = new Map(plan), scheduled = new Set();
+  for (const [key,tasks] of plan) {
+    if (key.length !== 7) continue;
+    for (const [title,name] of linkedCountKeys(tasks,key,records,legacyGoals)) {
+      scheduled.add(title);
+      scheduled.add(name);
     }
   }
-  return names;
+  for (const id of legacyGoals.keys()) {
+    const key = id.slice(0,7), name = id.slice(8);
+    if (scheduled.has(name)) continue;
+    if (result.get(key) === plan.get(key)) result.set(key,[...(plan.get(key) ?? [])]);
+    result.get(key).push({key,name,done:false,goalOnly:true});
+  }
+  return result;
+}
+
+// The calendar and the monthly grid use identical daily readings and running totals.
+function monthlyTotal(dates, read, drawDay) {
+  let total = 0;
+  for (const date of dates) {
+    const result = read(date);
+    if (result.value != null) total += result.value;
+    drawDay?.(date,result,total);
+  }
+  return total;
+}
+
+function taskCompleted(task, reached) {
+  return task.done || (task.key.length === 7 && reached(task.key).has(task.name));
 }
 
 function calendarYears(items) {
@@ -48,7 +66,7 @@ function calendarSelection(years, current, previous, selected) {
 
 let nextControlId = 0;
 // A single controller owns one panel, including its listeners and dialogs.
-function mountPanel(app, root, settings, view) {
+function mountPanel(app, root, settings, view, order) {
   const {records: recordPath, tasks: planPath} = settings;
   const doc = root.ownerDocument;
   const win = doc.defaultView;
@@ -74,6 +92,7 @@ function mountPanel(app, root, settings, view) {
   const monthOf = d => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
   const shiftMonth = (d, n) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
   const monthDays = d => Math.round((shiftMonth(d, 1) - monthOf(d)) / DAY);
+  const monthDates = start => Array.from({length:monthDays(start)}, (_,i) => addDays(start,i));
   const monthLabel = d => `${d.getUTCFullYear()} 年 ${d.getUTCMonth() + 1} 月`;
   function localToday() {
     const d = new Date();
@@ -86,18 +105,39 @@ function mountPanel(app, root, settings, view) {
   let warnings = [];
   let recordNames = [];
   let legacyLog = false;
+  const reachedByMonth = new Map();
+  function visiblePlan(items) {
+    return order.apply(settings,withMonthlyGoals(items,legacyLog && !recordError ? goals : null,pageMap));
+  }
+  function completed(task) {
+    return taskCompleted(task, month=>{
+      if (!reachedByMonth.has(month)) reachedByMonth.set(month,reachedMonthlyGoals(parseDay(month+"-01")));
+      return reachedByMonth.get(month);
+    });
+  }
+  function taskCheckbox(parent, task) {
+    const check = el("input","",null,parent);
+    check.type = "checkbox";
+    check.checked = task ? completed(task) : false;
+    // Automatic completion follows the counts. Only manual changes belong in the plan.
+    check.disabled = check.checked && !task?.done;
+    check.title = check.disabled ? "已达月目标，调整计数或目标后自动更新" : check.checked ? "撤销完成" : "标记完成";
+    return check;
+  }
   const palette = ["#0D9488","#6564D3","#C43973","#287EC0","#A86514","#54841B"];
   function subjectsFor(date) {
-    const names = monthSubjectNames(planItems, keyOf(date).slice(0,7), legacyLog ? goals : null);
-    return Array.from(names, (name,i) => {
-      const suffix = normalizeLabel(name);
+    const month = keyOf(date).slice(0,7);
+    const tasks = planItems.get(month) ?? [];
+    const keys = linkedCountKeys(tasks, month, pageMap, goals);
+    return tasks.map((task,i) => {
+      const title = task.name, name = keys.get(title);
+      const suffix = normalizeLabel(wikiLabel(linkPrefixes(title).at(-1) ?? title));
       const rule = settings.rules.find(item=>suffix.endsWith(item.key));
-      return {name, unit:"次", color:palette[(rule?.color ?? i)%palette.length], defaultTotal:rule?.amount};
+      return {task, name, title, label:wikiLabel(title), unit:"次", color:palette[(rule?.color ?? task.colorIndex ?? i)%palette.length], defaultTotal:rule?.amount};
     });
   }
 
   // 每行一个日期。按表头读取各列，留空和填写零值分别处理。
-  const encodeCell = value => value.replaceAll("&","&amp;").replaceAll("|","&#124;");
   const decodeCell = value => value.replaceAll("&#124;","|").replaceAll("&amp;","&");
   function parseCount(raw) {
     if (!raw) return { kind: "missing" };
@@ -105,7 +145,6 @@ function mountPanel(app, root, settings, view) {
     if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value)) return { kind: "invalid" };
     return { kind: value === 0 ? "zero" : "value", value };
   }
-  const cells = line => line.trim().replace(/^\||\|$/g, "").split("|").map(v => v.trim());
   function parseLog(text) {
     const lines = text.split(/\r?\n/);
     const headers = lines.flatMap((line,j)=>/^## (?:每日|学习)记录$/.test(line.trim()) ? [j] : []);
@@ -218,7 +257,7 @@ function mountPanel(app, root, settings, view) {
     label.style.color = h.color;
     const caption = goal ? "总数：" + goal.amount : "总数：XX";
     const edit = button(label, caption, () => showGoal(start,h,goal),
-      monthLabel(start) + " · " + h.name + " · " + caption + (goal ? " · 修改目标" : " · 设置目标"));
+      monthLabel(start) + " · " + h.label + " · " + caption + (goal ? " · 修改目标" : " · 设置目标"));
     edit.classList.add("wm-goal");
     edit.setAttribute("aria-haspopup", "dialog");
   }
@@ -247,6 +286,24 @@ function mountPanel(app, root, settings, view) {
     box.textContent = text;
   }
 
+  function taskText(parent, title) {
+    for (const part of wikiParts(title)) {
+      if (!part.target) { parent.append(part.text); continue; }
+      const a = el("a","internal-link wm-task-link",part.text,parent);
+      a.dataset.href = part.target;
+      a.title = part.target;
+      a.setAttribute("href","#");
+      a.addEventListener("click",async event=>{
+        event.preventDefault();
+        event.stopPropagation();
+        try {
+          a.closest("dialog.wm-plan-full")?.close();
+          await app.workspace.openLinkText(part.target,planPath,true);
+        } catch (error) { showMessage("无法打开链接：" + error.message); }
+      });
+    }
+  }
+
   // 累计输入只换算为所选日的次数，不改动其他日期。
   function totalsBefore(date, subjects, records = pageMap) {
     return subjects.map(h => {
@@ -261,10 +318,10 @@ function mountPanel(app, root, settings, view) {
     });
   }
   function dailyCount(raw, prior, subject) {
-    if (prior == null) throw Error(subject.name + " 此前的记录有误，请先核对。");
+    if (prior == null) throw Error(subject.label + " 此前的记录有误，请先核对。");
     const count = parseCount(raw);
     if (count.value == null) throw Error("累计次数请填 0 或正整数。");
-    if (count.value < prior) throw Error(subject.name + " 此前已累计 " + prior + " 次。若要减少，请先修改此前的记录。");
+    if (count.value < prior) throw Error(subject.label + " 此前已累计 " + prior + " 次。若要减少，请先修改此前的记录。");
     return count.value - prior;
   }
   function updateLog(text, key, raw, expected, subjects, prior = null) {
@@ -317,7 +374,7 @@ function mountPanel(app, root, settings, view) {
     return {dialog, body};
   }
   function showGoal(start, h, goal) {
-    const {dialog, body} = detailDialog(monthLabel(start) + " · " + h.name);
+    const {dialog, body} = detailDialog(monthLabel(start) + " · " + h.label);
     const row = el("div", "wm-detail-row wm-goal-row", null, body);
     const label = el("label", "", "目标总数", row);
     const input = el("input", "", null, row);
@@ -328,7 +385,7 @@ function mountPanel(app, root, settings, view) {
     input.inputMode = "numeric";
     el("span", "", h.unit, row);
     const hint = el("p", "wm-subtitle", h.defaultTotal
-      ? "默认总数为 " + h.defaultTotal + " 次。修改只对本月的「" + h.name + "」生效。"
+      ? "默认总数为 " + h.defaultTotal + " 次。修改只对本月的「" + h.label + "」生效。"
       : "填写本月计划完成的总次数。进度按本月累计次数计算。", body);
     hint.setAttribute("role", "status");
     const actions = el("div", "wm-controls", null, body);
@@ -388,7 +445,7 @@ function mountPanel(app, root, settings, view) {
       if(rows.length>1) {el("p","wm-subtitle","日期重复，请先在「计数记录」中合并同一天的记录。",body);return;}
       const inputs = subjects.map((h,i)=>{
         const row = el(editing ? "label":"div","wm-detail-row",null,body);
-        el("span","",h.name,row).style.color=h.color;
+        el("span","",h.label,row).style.color=h.color;
         if (!editing) return el("strong","",describe(reading(date,h),h),row);
         const input=el("input","",null,row);
         input.type="text"; input.inputMode="numeric";
@@ -456,7 +513,7 @@ function mountPanel(app, root, settings, view) {
     const text = r.value != null ? ratio : r.kind === "invalid" ? "待查" : "";
     const detail = r.value != null ? `当天 ${describe(r, habit)} · 本月累计 ${ratio} · 点击查看或修改`
       : r.kind === "missing" ? "当天未填 · 点击补记" : sourceLabel(r);
-    const b = button(parent, text, () => showDayDetails(date), `${keyOf(date)} · ${habit.name} · ${detail}`);
+    const b = button(parent, text, () => showDayDetails(date), `${keyOf(date)} · ${habit.label} · ${detail}`);
     b.classList.add("wm-day", "wm-" + r.kind);
     b.disabled = r.kind === "future";
     if (!b.disabled) b.setAttribute("aria-haspopup","dialog");
@@ -499,10 +556,18 @@ function mountPanel(app, root, settings, view) {
     render();
   }
   // 弹窗打开时重读任务，保存前由 updatePlan 检查并发修改。
-  const taskWriter = taskChanges({vault:app.vault,planFile,recordFile,readPlan,updatePlan,parseLog,parseGoals});
+  const taskWriter = taskChanges({vault:app.vault,planFile,recordFile,updatePlan,parseLog,parseGoals});
+  async function saveTasks(key,tasks,edits,baseline) {
+    await taskWriter.save(key,tasks,edits,baseline);
+    if (key.length!==7) return;
+    const names = edits.filter(e=>!e.remove && e.name.trim()).map(e=>e.name.trim());
+    if (names.length===tasks.length && names.every((n,i)=>n===tasks[i].name)) return;
+    try { await order.set(settings,key,names,true); }
+    catch (error) { new Notice("任务已保存，排序未更新。" + error.message); }
+  }
   async function quickTask(date, removing) {
     const file = planFile();
-    const {items} = readPlan(await app.vault.read(file));
+    const items = visiblePlan(readPlan(await app.vault.read(file)).items);
     const baseline = removing ? await taskWriter.snapshot() : null;
     if (!active || !root.isConnected || root.querySelector("dialog[open]")) return;
     const selected = keyOf(date);
@@ -514,11 +579,11 @@ function mountPanel(app, root, settings, view) {
     const actions = el("div","wm-task-actions",null,body);
     const cancel = button(actions,"取消",()=>dialog.close());
     let focus, busy = false;
-    async function commit(key, edits, text, standalone) {
+    async function commit(key, edits, text) {
       if (busy) return;
       busy = true;
       try {
-        await taskWriter.save(key,items.get(key) ?? [],edits,baseline,standalone);
+        await saveTasks(key,items.get(key) ?? [],edits,baseline);
         dialog.close();
         if (!active) return;
         await reload();
@@ -538,7 +603,8 @@ function mountPanel(app, root, settings, view) {
     if (!removing) {
       const name = el("input","wm-task-name",null,el("label","","任务内容",fields));
       name.type = "text";
-      name.placeholder = "输入一条任务";
+      name.placeholder = "输入任务，键入 [[ 链接笔记";
+      enableTaskLinks(app,planPath,name,"pymd-links-"+(++nextControlId));
       const scope = el("div","wm-task-scope",null,fields);
       scope.setAttribute("role","radiogroup");
       scope.setAttribute("aria-label","计划类型");
@@ -600,12 +666,11 @@ function mountPanel(app, root, settings, view) {
       });
       save.classList.add("mod-cta");
       name.addEventListener("keydown",e=>{
-        if (e.key==="Enter" && !e.isComposing) { e.preventDefault(); save.click(); }
+        if (e.key==="Enter" && !e.isComposing && !e.defaultPrevented && e.keyCode!==229) { e.preventDefault(); save.click(); }
       });
       focus = name;
     } else {
       const tasks = [...items.values()].flat().filter(t=>t.key.length===7 || parseDay(t.key));
-      tasks.push(...taskWriter.goalOnly(items,baseline));
       const rank = t => t.key===selected ? 0 : t.key.startsWith(selected.slice(0,7)) ? 1 : t.key>selected ? 2 : 3;
       tasks.sort((a,b)=>rank(a)-rank(b) || (rank(a)===3 ? b.key.localeCompare(a.key) : a.key.localeCompare(b.key)));
       if (!tasks.length) {
@@ -622,8 +687,8 @@ function mountPanel(app, root, settings, view) {
         const remove = button(actions,"确认删除",async()=>{
           if (!choice) return;
           const {key,name} = choice;
-          const edits = choice.goalOnly ? [] : items.get(key).map(t=>t===choice ? {remove:true} : t);
-          await commit(key, edits, (key.length===7 ? "已删除并清除计数 · " : "已删除日任务 · ") + key + " · " + name, choice.goalOnly ? choice : null);
+          const edits = items.get(key).map(t=>t===choice ? {remove:true} : t);
+          await commit(key, edits, (key.length===7 ? "已删除并清除计数 · " : "已删除日任务 · ") + key + " · " + name);
         });
         remove.classList.add("mod-warning");
         function filter() {
@@ -641,7 +706,7 @@ function mountPanel(app, root, settings, view) {
             radio.type="radio";
             radio.name = dialog.getAttribute("aria-labelledby");
             const caption = el("span","",null,row);
-            el("small","",t.key + (t.key===selected ? " · 所选日期" : t.goalOnly ? " · 月度目标" : t.key.length===7 ? " · 月任务" : " · 日任务") + (t.done ? " · 已完成" : ""),caption);
+            el("small","",t.key + (t.key===selected ? " · 所选日期" : t.key.length===7 ? " · 月任务" : " · 日任务") + (completed(t) ? " · 已完成" : ""),caption);
             el("span","",t.name,caption);
             radio.addEventListener("change",()=>{
               selectedRow?.classList.remove("is-selected");
@@ -734,28 +799,21 @@ function mountPanel(app, root, settings, view) {
       const box = el("div", "wm-subject", null, cards);
       box.style.setProperty("--subject", h.color);
       const heading = el("div", "wm-subject-heading", null, box);
-      const tasks = planItems.get(cards.dataset.month) ?? [];
-      const task = tasks.find(t=>t.name===h.name);
-      if (task) {
-        const label = el("label","wm-task-title",null,heading);
-        const check = el("input","",null,label);
-        check.type = "checkbox";
-        check.checked = task.done;
-        check.title = task.done ? "撤销完成" : "标记月任务完成";
-        el("strong","",h.name,label);
-        check.addEventListener("change",async()=>{
-          const edits = tasks.map(t=>t===task ? {...t,done:check.checked} : t);
-          check.disabled = true;
-          let error;
-          try { await app.vault.process(planFile(),s=>updatePlan(s,task.key,tasks,edits)); }
-          catch (err) { error = err; }
-          await reload();
-          if (active && error) showMessage("月任务未保存：" + error.message);
-        });
-      }
-      if (!heading.firstChild) el("strong", "", h.name, heading);
+      const task = h.task, tasks = planItems.get(task.key);
+      const label = el("label","wm-task-title",null,heading);
+      const check = taskCheckbox(label,task);
+      taskText(el("strong","",null,label),h.title);
+      check.addEventListener("change",async()=>{
+        const edits = tasks.map(t=>t===task ? {...t,done:check.checked} : t);
+        check.disabled = true;
+        let error;
+        try { await taskWriter.save(task.key,tasks,edits); }
+        catch (err) { error = err; }
+        await reload();
+        if (active && error) showMessage("月任务未保存：" + error.message);
+      });
       if (!goal) {
-        const edit = button(heading, "设置总数", () => showGoal(start, h, goal), monthLabel(start) + " · " + h.name + " · 设置目标总数");
+        const edit = button(heading, "设置总数", () => showGoal(start, h, goal), monthLabel(start) + " · " + h.label + " · 设置目标总数");
         edit.classList.add("wm-set-goal");
         edit.setAttribute("aria-haspopup", "dialog");
       } else {
@@ -767,7 +825,7 @@ function mountPanel(app, root, settings, view) {
       el("span", "", upcoming ? "未开始" : "当天 " + (r.kind === "missing" ? "未填" : describe(r, h)), values);
       const ratio = upcoming ? countRatio("—",goal) : sum == null ? "待核对" : countRatio(sum, goal);
       const editGoal = button(values, "本月累计 " + ratio, () => showGoal(start,h,goal),
-        monthLabel(start) + " · " + h.name + " · 本月累计 " + ratio + " · 修改总数");
+        monthLabel(start) + " · " + h.label + " · 本月累计 " + ratio + " · 修改总数");
       editGoal.classList.add("wm-card-goal");
       editGoal.setAttribute("aria-haspopup","dialog");
     }
@@ -792,12 +850,12 @@ function mountPanel(app, root, settings, view) {
     el("span", "wm-progress-ratio", ratio, cell);
     if (percent == null) {
       cell.title = future ? "该月尚未开始" : `本月累计 ${total} 次，点击「总数：XX」设置目标后显示百分比`;
-      cell.setAttribute("aria-label", habit.name + " · " + cell.title);
+      cell.setAttribute("aria-label", habit.label + " · " + cell.title);
       return;
     }
     const target = goal.amount;
     cell.style.color = habit.color;
-    cell.title = `${habit.name} · 已完成 ${total} 次，目标 ${target} 次`;
+    cell.title = `${habit.label} · 已完成 ${total} 次，目标 ${target} 次`;
     cell.setAttribute("aria-label", cell.title + "，进度 " + percent);
     progressTrack(cell, percent);
   }
@@ -811,7 +869,8 @@ function mountPanel(app, root, settings, view) {
     wrap.dataset.month = keyOf(start);
     const frame = el("div", "wm-table-frame", null, wrap);
     const table = el("table", "wm-matrix", null, frame);
-    const days = monthDays(start), subjectWidth = 86, progressWidth = 74;
+    const sortable = subjects.length>1;
+    const dates = monthDates(start), days = dates.length, subjectWidth = sortable ? 108 : 86, progressWidth = 74;
     table.style.setProperty("--wm-subject-width", subjectWidth + "px");
     table.style.setProperty("--wm-progress-width", progressWidth + "px");
     const cols = el("colgroup", "", null, table);
@@ -821,7 +880,6 @@ function mountPanel(app, root, settings, view) {
     const header = el("tr", "", null, el("thead", "", null, table));
     el("th", "", "科目 / 日期", header).scope = "col";
     el("th", "wm-progress", "进度", header).scope = "col";
-    const dates = Array.from({length:days}, (_,i) => addDays(start,i));
     const dateClass = date => [0,6].includes(date.getUTCDay()) ? "wm-weekend" : "";
     for (const date of dates) {
       const cell = el("th", dateClass(date), String(date.getUTCDate()), header);
@@ -833,21 +891,33 @@ function mountPanel(app, root, settings, view) {
     for (const habit of subjects) {
       const row = el("tr", "", null, body);
       row.style.setProperty("--subject", habit.color);
-      const label = el("th", "wm-habit", habit.name, row);
+      const label = el("th", "wm-habit", null, row);
+      const name = el("span","wm-habit-name",null,label);
+      name.classList.toggle("is-finished",completed(habit.task));
+      taskText(name,habit.title);
       label.scope = "row";
       const goal = goalFor(start,habit);
       periodLabel(label,start,habit,goal);
       const progress = el("td", "wm-progress", null, row);
-      let total = 0;
-      for (const date of dates) {
-        const r = reading(date, habit);
-        if (r.value != null) total += r.value;
-        dayButton(el("td", dateClass(date), null, row), date, habit, r, total, goal);
-      }
+      const total = monthlyTotal(dates, date=>reading(date,habit), (date,r,running)=>{
+        dayButton(el("td", dateClass(date), null, row), date, habit, r, running, goal);
+      });
       maxLength = Math.max(maxLength, countRatio(total, goal).length);
       renderMonthProgress(progress, habit, start > today, total, goal);
     }
     const dayWidth = Math.max(44, maxLength * 8 + 10);
+    if (sortable) {
+      const month = keyOf(start).slice(0,7), tasks = planItems.get(month);
+      bindSubjectOrder(body,subjects,async(from,to)=>{
+        if (!active || tasks!==planItems.get(month)) throw Error("任务已更新，请重试。");
+        const names = moveSubject(tasks,from,to);
+        if (!names) return;
+        await order.set(settings,month,names);
+        if (!active || state.month!==start) return;
+        const handle = root.querySelectorAll(".wm-order-handle")[to];
+        handle?.focus({preventScroll:true});
+      });
+    }
     const matrixWidth = `${subjectWidth + progressWidth + days * (dayWidth + 1) + 3}px`;
     table.style.setProperty("--wm-day-width", dayWidth + "px");
     frame.style.setProperty("--wm-matrix-width", matrixWidth);
@@ -863,7 +933,8 @@ function mountPanel(app, root, settings, view) {
     section.style.setProperty("--plan-color", planColors[start.getUTCMonth()]);
     nav(section, "月计划", () => select(shiftMonth(start,-1)),
       () => { today=localToday(); select(today); }, () => select(shiftMonth(start,1)), "回到本月");
-    el("p","wm-plan-help","点虚线圈补记次数，点数字查看或修改。数字为截至当天的累计次数/目标总数，XX 表示未设目标。",section);
+    const tip = (planItems.get(keyOf(start).slice(0,7))?.length ?? 0)>1 ? "拖动科目左侧手柄排序，也可点击手柄上移或下移。" : "";
+    el("p","wm-plan-help",tip+"点虚线圈补记次数，点数字查看或修改。数字为截至当天的累计次数/目标总数，XX 表示未设目标。",section);
     const card = el("div","wm-month-card",null,section);
     const band = el("div","wm-month-band",null,card);
     el("strong", "", monthLabel(start), band);
@@ -923,13 +994,7 @@ function mountPanel(app, root, settings, view) {
     try {
       const text = await app.vault.read(planFile());
       if (!active || ticket !== revision) return;
-      const items = readPlan(text).items;
-      if (view === "year") {
-        const counts = calendarYears(items);
-        planYear = calendarSelection(counts, today.getUTCFullYear(), yearCounts, planYear);
-        yearCounts = counts;
-      }
-      planItems = items;
+      planItems = readPlan(text).items;
       planError = "";
     } catch (err) {
       if (active && ticket === revision) { planItems = new Map(); planError = err.message; }
@@ -938,8 +1003,8 @@ function mountPanel(app, root, settings, view) {
   function updatePlan(text, key, expected, edits) {
     const section = taskSection(key);
     const {lines, items, sections} = readPlan(text);
-    const current = items.get(key) ?? [];
-    if (current.length !== expected.length || current.some((t,i) => t.line !== expected[i].line))
+    const current = visiblePlan(items).get(key) ?? [];
+    if (current.length !== expected.length || current.some((t,i) => t.line !== expected[i].line || t.name !== expected[i].name))
       throw Error("任务已在其他地方修改，请关闭后重新打开。");
     if (key.length === 7) {
       const names = edits.filter(e=>!e.remove && e.name.trim()).map(e=>e.name.trim());
@@ -947,16 +1012,19 @@ function mountPanel(app, root, settings, view) {
     }
     const stamp = keyOf(localToday()), additions = [];
     for (const [index, entry] of edits.entries()) {
-      const old = current[index];
+      const prior = current[index];
+      // An unchanged goal stays in the log. A rename or manual check creates a plan line.
+      const old = prior?.goalOnly ? null : prior;
       if (entry.remove) { if (old) lines[old.i] = null; continue; }
       const name = entry.name.trim();
-      if (!old && !name) continue;
+      if (!prior && !name) continue;
       if (!name || /[\x00-\x1f]/.test(name)) throw Error("每条任务填一行，删除请点「移除」。");
+      if (prior?.goalOnly && !entry.done && name === prior.name) continue;
       if (/(?:⏳|➕|✅|📅|🛫)\s*\d{4}-\d{2}-\d{2}/u.test(name))
         throw Error("日期由看板填写，只需输入任务内容。");
+      if (old && name === old.name && entry.done === old.done) continue;
       let meta = old?.meta ?? (parseDay(key) ? " ⏳ " + key : "");
       if (key.length === 7 && !/[🛫📅]/u.test(meta)) meta = " 🛫 " + key + "-01" + meta;
-      if (old && name === old.name && entry.done === old.done && meta === old.meta) continue;
       if (entry.done && !old?.done) meta += " ✅ " + stamp;
       if (!entry.done && old?.done) meta = meta.replace(/\s+✅\s*\d{4}-\d{2}-\d{2}/gu,"");
       const line = "- [" + (entry.done ? "x" : " ") + "] #task " + name + meta;
@@ -994,16 +1062,16 @@ function mountPanel(app, root, settings, view) {
     const list = el("div","wm-plan-lines",null,body), fields = [];
     function addRow(task) {
       const row = el("div","wm-plan-line",null,list);
-      const check = el("input","",null,row);
-      check.type = "checkbox";
-      check.checked = !!task?.done;
+      const check = taskCheckbox(row,task);
+      const automatic = check.disabled;
       check.setAttribute("aria-label","标记第 " + (fields.length+1) + " 条任务完成");
       const input = el("input","",null,row);
       input.type = "text";
-      input.placeholder = date ? "添加当天任务" : "添加任务";
+      input.placeholder = (date ? "添加当天任务" : "添加任务") + "，键入 [[ 链接笔记";
       input.setAttribute("aria-label","任务 " + (fields.length+1));
       input.value = task?.name ?? "";
-      const field = {check, input, remove:false};
+      enableTaskLinks(app,planPath,input,"pymd-links-"+(++nextControlId));
+      const field = {check, input, automatic, remove:false};
       fields.push(field);
       const sync = () => row.classList.toggle("is-complete",check.checked);
       sync();
@@ -1011,7 +1079,8 @@ function mountPanel(app, root, settings, view) {
       const toggle = button(row, "移除", () => {
         field.remove = !field.remove;
         row.classList.toggle("is-removing",field.remove);
-        input.disabled = check.disabled = field.remove;
+        input.disabled = field.remove;
+        check.disabled = field.remove || automatic;
         toggle.textContent = field.remove ? "撤销" : "移除";
         const deleting = key.length===7 && tasks.some((_,i)=>fields[i].remove);
         status.textContent = deleting ? "保存将同时清除所移除任务在 " + key + " 的计数和目标。其他月份不受影响。" : defaultHint;
@@ -1021,7 +1090,7 @@ function mountPanel(app, root, settings, view) {
       });
       toggle.classList.add("wm-plan-remove");
       input.addEventListener("keydown", e => {
-        if (e.isComposing || e.key !== "Enter") return;
+        if (e.isComposing || e.keyCode===229 || e.defaultPrevented || e.key !== "Enter") return;
         e.preventDefault();
         if (e.shiftKey) addRow().focus();
         else save.click();
@@ -1030,20 +1099,20 @@ function mountPanel(app, root, settings, view) {
     }
     tasks.forEach(addRow);
     const next = addRow();
-    const status = el("div","wm-plan-hint", key.length===7 ? "保存后生效。计数按名称关联，改名不会迁移历史计数。" : "勾选表示完成，保存后生效。",body);
+    const status = el("div","wm-plan-hint", key.length===7 ? "达标后自动勾选。改名会保留本月的每日计数和自定目标，其他月份不受影响。" : "勾选表示完成，保存后生效。",body);
     const defaultHint = status.textContent;
     status.setAttribute("role","status");
     const actions = el("div","wm-plan-actions",null,body);
     button(actions,"＋ 再加一条",()=>addRow().focus());
     const save = button(actions,"保存",async()=>{
-      const edits = fields.map(f=>({name:f.input.value.trim(),done:f.check.checked,remove:f.remove}));
+      const edits = fields.map(f=>({name:f.input.value.trim(),done:!f.automatic && f.check.checked,remove:f.remove}));
       if (!tasks.length && !edits.some(t=>t.name && !t.remove)) {
         status.textContent="请先填写任务。";
         next.focus();
         return;
       }
       try {
-        await taskWriter.save(key,tasks,edits,baseline);
+        await saveTasks(key,tasks,edits,baseline);
         dialog.close();
         await reload();
       } catch (err) {
@@ -1056,6 +1125,23 @@ function mountPanel(app, root, settings, view) {
     (fields[focusIndex]?.input ?? next).focus();
   }
 
+
+  function reachedMonthlyGoals(start) {
+    const reached = new Set();
+    if (recordError || start > today) return reached;
+    const dates = monthDates(start);
+    for (const habit of subjectsFor(start)) {
+      const goal = goalFor(start,habit);
+      if (goal && monthlyTotal(dates,date=>reading(date,habit)) >= goal.amount)
+        reached.add(habit.title);
+    }
+    return reached;
+  }
+
+  function planMark(parent, icon, label) {
+    el("span","wm-plan-icon",icon ? icon+" " : "",parent).setAttribute("aria-hidden","true");
+    el("span","wm-plan-prefix",label,parent);
+  }
 
   function renderPlanMonth(parent, monthIndex) {
     const start = new Date(Date.UTC(planYear,monthIndex,1));
@@ -1084,21 +1170,46 @@ function mountPanel(app, root, settings, view) {
       if (key === keyOf(today)) cell.setAttribute("aria-current","date");
     }
     const notes = el("div","wm-plan-notes",null,card);
-    if (summaries.length) {
-      for (const task of summaries) {
-        const prefix = task.key === month ? "月" : Number(task.key.slice(-2)) + "日";
-        const entry = button(notes,"",()=>editPlan(task.key,planItems.get(task.key).indexOf(task)),
-          task.key+" · "+(task.done?"已完成 · ":"")+task.name);
-        entry.classList.add("wm-plan-note");
-        if (task.done) entry.classList.add("is-finished");
-        el("span","wm-plan-mark",task.done ? "✓ " + prefix : prefix,entry);
-        el("span","wm-plan-text",task.name,entry);
+    for (const task of summaries) {
+      const prefix = task.key === month ? "月" : Number(task.key.slice(-2)) + "日";
+      const edit = ()=>editPlan(task.key,planItems.get(task.key).indexOf(task));
+      const finished = completed(task);
+      const caption = task.key+" · "+(finished?"已完成 · ":"")+wikiLabel(task.name);
+      const linked = wikiParts(task.name).some(p=>p.target);
+      const entry = linked ? el("div","wm-linked-note",null,notes) : button(notes,"",edit,caption);
+      entry.classList.add("wm-plan-note");
+      if (finished) entry.classList.add("is-finished");
+      const mark = linked ? button(entry,"",edit,"编辑 "+caption) : el("span","",null,entry);
+      mark.classList.add("wm-plan-mark");
+      planMark(mark,finished ? "✓" : "",prefix);
+      if (linked) entry.addEventListener("click",e=>{if (!e.target.closest("button,a")) edit();});
+      taskText(el("span","wm-plan-text",null,entry),task.name);
+    }
+    const add = button(notes,"",()=>editPlan(month), monthLabel(start)+" · 添加月任务");
+    add.classList.add("wm-plan-add");
+    add.setAttribute("aria-haspopup","dialog");
+    planMark(add,"＋","月任务");
+  }
+
+  function alignCalendarRows(grid) {
+    if (!win.CSS?.supports("grid-template-rows","subgrid")) return;
+    const lists = [...grid.querySelectorAll(".wm-plan-notes")];
+    const count = Math.max(2,...lists.map(list=>list.childElementCount));
+    // Each month spans the header, weekdays, dates and shared task rows.
+    // Unused tracks collapse independently in each visible group of months.
+    grid.style.setProperty("--wm-month-rows",String(3+count));
+    grid.classList.add("wm-ruled");
+    for (const list of lists) {
+      for (let index=list.childElementCount; index<count; index++) {
+        const guide = el("span","wm-plan-guide");
+        guide.setAttribute("aria-hidden","true");
+        guide.style.gridRow = String(index+1);
+        if (index===1) guide.classList.add("wm-plan-spare");
+        list.prepend(guide);
       }
-    } else {
-      const add = button(notes,"＋ 月任务",()=>editPlan(month), monthLabel(start)+" · 添加月任务");
-      add.classList.add("wm-plan-add");
     }
   }
+
   function drawCalendar(host) {
     host.replaceChildren();
     const expanded = host.parentElement?.classList.contains("wm-plan-full");
@@ -1130,9 +1241,11 @@ function mountPanel(app, root, settings, view) {
         ()=>switchYear(year),"查看 "+label(year,counts));
       link.classList.add("wm-plan-jump");
     }
-    el("p","wm-plan-help","点月份添加月任务，点日期添加日任务。点下方任务可编辑或勾选完成。",host);
+    el("p","wm-plan-help","点月份添加月任务，点日期添加日任务。月任务达标或手动勾选后显示删除线。",host);
+    if (recordError) el("p","wm-message","月进度暂不可用，仅显示手动完成状态。"+recordError,host);
     const grid=el("div","wm-plan-grid",null,host);
     for (let m=0; m<12; m++) renderPlanMonth(grid,m);
+    alignCalendarRows(grid);
   }
   function refreshCalendars() {
     root.querySelectorAll(".wm-plan").forEach(drawCalendar);
@@ -1176,7 +1289,7 @@ function mountPanel(app, root, settings, view) {
   let active = true;
   let revision = 0;
   let pending = false;
-  const watched = new Set(view === "year" ? [planPath] : [recordPath, planPath]);
+  const watched = new Set([recordPath,planPath]);
   const observer = new win.ResizeObserver(() => {
     if (!active || !root.isConnected) return;
     todayFrameUpdates.forEach(update => update());
@@ -1213,11 +1326,20 @@ function mountPanel(app, root, settings, view) {
     pending = false;
     const ticket = ++revision;
     try {
-      const loads = [];
-      if (view !== "year") loads.push(loadRecords(ticket).catch(err => { if (ticket === revision) recordError = err.message; }));
-      loads.push(loadPlan(ticket));
-      await Promise.all(loads);
+      await Promise.all([
+        loadRecords(ticket).catch(err=>{ if (ticket === revision) recordError = err.message; }),
+        loadPlan(ticket)
+      ]);
       if (!active || ticket !== revision) return;
+      reachedByMonth.clear();
+      if (!planError) {
+        planItems = visiblePlan(planItems);
+        if (view === "year") {
+          const counts = calendarYears(planItems);
+          planYear = calendarSelection(counts, today.getUTCFullYear(), yearCounts, planYear);
+          yearCounts = counts;
+        }
+      }
       if (root.querySelector(".wm-detail[open]")) pending = true;
       else render();
     } catch (err) {
@@ -1228,6 +1350,7 @@ function mountPanel(app, root, settings, view) {
     if (watched.has(file.path) || watched.has(oldPath)) return reload();
   };
   const events = ["modify","create","delete","rename"].map(event => app.vault.on(event,refreshFile));
+  const unsubscribe = order.subscribe(reload);
   function refreshDate() {
     const now = localToday();
     if (!active || keyOf(now) === keyOf(today)) return;
@@ -1242,6 +1365,7 @@ function mountPanel(app, root, settings, view) {
   void reload();
   return () => {
     active = false;
+    unsubscribe();
     win.clearInterval(clock);
     win.clearTimeout(messageTimer);
     win.removeEventListener("focus", refreshDate);

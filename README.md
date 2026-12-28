@@ -15,13 +15,25 @@ The interface is in Simplified Chinese. Use Obsidian 1.16.2 or later. No other p
 3. Use the first action below the daily cards. Enter a name, keep the monthly option selected and save. Click the goal on the card to set a total for this month.
 4. Use the third action for the day's count, or the fourth for a month-to-date total. With the daily card focused, Alt or Option + Shift + N adds a task. Alt or Option + Shift + D opens the removal picker. Select a task and check its month or date before confirming.
 
+## Link a task to a note
+
+In the task editor, type `[[` and part of a note name, alias or path. Select a result with the arrow keys and Enter or Tab, or click it. Escape dismisses the list. Press Enter again to save. Use `[[Reading#Chapter 2|outline]]` to link to a heading with a short label.
+
+Click the link in a daily card, monthly grid or calendar to open the note in a new tab. Click the month or date label next to a calendar entry to edit the task. Appending links to an existing task keeps its counts and goal when the original name matches a single task that month. Give similar tasks distinct names.
+
+Suggestions use the local file index and cached aliases and headings. The board does not read the contents of suggested notes.
+
 ## Calendar
 
 ![A twelve-month calendar with monthly goals, checkmarks and dated exams](docs/year.png)
 
-Select a month heading to plan a goal or select a date to schedule a one-off task. Click a listed task to edit or mark it complete, then save. The last button in the calendar header expands or collapses the year. Each section navigates independently. You can plan ahead, but actual counts are limited to today and earlier.
+Select a month heading or the add button below its task list to focus a blank monthly task. Select a date to schedule a one-off task. Click a listed task to edit or mark it complete, then save. The last button in the calendar header expands or collapses the year. Each section navigates independently. You can plan ahead, but actual counts are limited to today and earlier.
 
 The calendar opens on this year if it has tasks. Otherwise it shows the next year with plans, or the most recent past year with tasks. If there are no tasks, it opens on this year. Use the shortcuts beneath the heading to switch to another year with tasks. Adding a task for a different year brings that year into view. Each month lists all its tasks, labeled by month or day.
+
+Daily cards, the monthly grid, the task editor and the calendar show the same monthly tasks. Older study logs may have goals without a corresponding task. These appear in their original month unless the plan already schedules that task.
+
+Reaching a monthly target automatically checks the task on the daily card and in the editor and strikes through its title across the board. If the count falls below the target, these marks disappear unless you checked the task manually. Automatic completion leaves the checkbox in the note unchanged. Dated tasks follow their checkboxes only.
 
 ## What gets saved
 
@@ -30,7 +42,8 @@ The calendar opens on this year if it has tasks. Otherwise it shows the next yea
 | Daily count | Saving again replaces the selected day's count. Zero means recorded, a blank means missing. |
 | Cumulative count | The new total minus earlier counts in this month replaces only the selected day's count. A lower total requires correcting earlier days first. |
 | Monthly grid | A dashed circle is unfilled. A filled cell shows the cumulative total through that date. Click either to review or enter counts. The percentage caps at 100% and the ratio keeps the actual total. |
-| Complete or rename | Checking a task keeps its counts. Counts are linked by name and do not migrate when a task is renamed. |
+| Task order | When a month has multiple tasks, drag the six-dot handle beside a name or click it to move the row up or down. You can also focus the handle and use the arrow keys. The order is saved per month in plugin settings and applies to daily cards, the monthly grid, the task editor and the calendar. Sorting leaves both notes unchanged. |
+| Complete or rename | Checking a task keeps its counts. Renaming a monthly task keeps its daily counts and custom target for that month. Other months stay unchanged. If the new name already has records for that month, the board asks for another name. |
 | Delete a monthly task | Confirmation clears its daily counts and target for the selected month, including zero entries. Recreating it starts with a blank log. Default targets still apply. The same rule applies when saving removals on the yearly calendar. |
 | Delete a dated task | Only that dated task is removed. Other months, tasks and counts stay intact. |
 

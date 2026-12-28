@@ -16,7 +16,7 @@ class Plugin {
 function run() {
   const api = {Plugin,ItemView:class{},PluginSettingTab:class{},MarkdownRenderChild:class{},TFile,TFolder,normalizePath:p=>p};
   const context = {module:{},require:name=>{assert.equal(name,"obsidian");return api;}};
-  vm.runInNewContext(source+"\nObject.assign(module,{parseSettings,createNotes,monthSubjectNames,calendarYears,calendarSelection,defaults:DEFAULTS});",context);
+  vm.runInNewContext(source+"\nObject.assign(module,{parseSettings,createNotes,withMonthlyGoals,calendarYears,calendarSelection,monthlyTotal,taskCompleted,defaults:DEFAULTS});",context);
   return context.module;
 }
 test("load without reading notes or loading other plugins",async()=>{
@@ -83,13 +83,57 @@ test("board styles avoid expensive relational selectors and forced overrides",()
 });
 
 test("legacy goals stay local to their month and never override an explicit schedule",()=>{
-  const {monthSubjectNames}=run();
+  const {withMonthlyGoals,calendarYears}=run();
   const plan=new Map([["2028-03",[{name:"reading"}]],["2028-04-02",[{name:"writing"}]]]);
   const goals=new Map([["2028-02|writing",{}],["2028-02|reading",{}],["2028-03|reading",{}]]);
-  assert.deepEqual([...monthSubjectNames(plan,"2028-02",goals)],["writing"]);
-  assert.deepEqual([...monthSubjectNames(plan,"2028-03",goals)],["reading"]);
-  assert.deepEqual([...monthSubjectNames(plan,"2028-04",goals)],[]);
-  assert.deepEqual([...monthSubjectNames(plan,"2028-02",null)],[]);
+  const visible=withMonthlyGoals(plan,goals,new Map());
+  assert.deepEqual({...visible.get("2028-02")[0]},{key:"2028-02",name:"writing",done:false,goalOnly:true});
+  assert.equal(visible.get("2028-02").length,1);
+  assert.deepEqual(visible.get("2028-03"),plan.get("2028-03"));
+  assert.equal(visible.has("2028-04"),false);
+  assert.deepEqual({...calendarYears(visible).get(2028)},{monthly:2,dated:1});
+  assert.equal(plan.has("2028-02"),false);
+  assert.equal(withMonthlyGoals(plan,null,new Map()),plan);
+});
+
+test("all panels get the linked task once, followed by unscheduled study goals",()=>{
+  const {withMonthlyGoals,taskCompleted}=run();
+  const key="2028-03", name="Writing [[Notes|Draft]]";
+  const plan=new Map([[key,Object.freeze([{key,name,done:false}])]]);
+  const goals=new Map(["Writing","Study","Exercise"].map(n=>[key+"|"+n,{}]));
+  const tasks=withMonthlyGoals(plan,goals,new Map()).get(key);
+  assert.deepEqual(Array.from(tasks,t=>t.name),[name,"Study","Exercise"]);
+  const reached=()=>new Set([name,"Exercise"]);
+  assert.deepEqual(Array.from(tasks,t=>taskCompleted(t,reached)),[true,false,true]);
+  assert.equal(plan.get(key).length,1);
+  assert.equal(tasks[0].done,false);
+  assert.equal(tasks[2].done,false);
+});
+
+test("calendar and monthly grid use the same totals including zero, missing and future dates",()=>{
+  const {monthlyTotal}=run();
+  const values=[{value:2},{kind:"missing"},{value:0},{value:3},{kind:"future"}];
+  const dates=[0,1,2,3,4], read=i=>values[i], running=[];
+  assert.equal(monthlyTotal(dates,read,(_date,_reading,total)=>running.push(total)),5);
+  assert.deepEqual(running,[2,2,2,5,5]);
+  assert.equal(monthlyTotal(dates,read),5);
+  values[3]={value:1};
+  assert.equal(monthlyTotal(dates,read),3);
+});
+
+test("automatic completion is scoped to a monthly task and leaves manual state alone",()=>{
+  const {taskCompleted}=run();
+  const month="2028-03", task=Object.freeze({name:"Reading [[Notes]]",key:month,done:false});
+  const reached=new Set([task.name]);
+  const lookup=key=>key===month ? reached : new Set();
+  assert.equal(taskCompleted(task,lookup),true);
+  assert.equal(taskCompleted({...task,key:"2028-03-05"},lookup),false);
+  assert.equal(taskCompleted({...task,key:"2028-04"},lookup),false);
+  assert.equal(taskCompleted({...task,name:"Other"},lookup),false);
+  reached.clear();
+  assert.equal(taskCompleted(task,lookup),false);
+  assert.equal(taskCompleted({...task,done:true},lookup),true);
+  assert.equal(taskCompleted({...task,key:"2028-03-05",done:true},lookup),true);
 });
 
 test("annual view counts dated and monthly tasks without counting week or year headings",()=>{

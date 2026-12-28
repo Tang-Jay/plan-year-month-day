@@ -44,6 +44,27 @@ test("removal on a fixed date never opens the log",async()=>{
   await remove(null,"2027-03-01");
   assert.equal(log.text,original);
 });
+test("removing a legacy monthly task validates the plan but only writes the log",async()=>{
+  const plan={text:"Plan"}, log={text:original}, writes=[];
+  const vault={
+    read:async f=>f.text,
+    process:async(f,fn)=>{writes.push(f); f.text=fn(f.text);}
+  };
+  const api=taskChanges({vault,planFile:()=>plan,recordFile:()=>log,
+    parseLog:text=>({legacy:true,lines:text.split("\r\n"),issues:[],names:["A","B"],map:new Map()}),
+    parseGoals:()=>({entries:new Map([["2027-03|A",{i:0}]])}),
+    updatePlan(text){if(text !== "Plan") throw Error("stale plan");return text;}
+  });
+  const remove=()=>api.save("2027-03",[{name:"A",done:false,goalOnly:true}],
+    [{remove:true},{name:"",done:false}],api.snapshot());
+  plan.text="edited";
+  await assert.rejects(remove(),/stale plan/);
+  assert.equal(log.text,original);
+  plan.text="Plan";
+  await remove();
+  assert.deepEqual(writes,[log]);
+  assert.equal(log.text,original.split("\r\n").slice(1).join("\r\n"));
+});
 test("stale counts prevent both writes",async()=>{
   const {api,plan,log,remove}=setup();
   const before=await api.snapshot();

@@ -28,6 +28,7 @@ module.exports = class PlanYearMonthDay extends Plugin {
   async onload() {
     this.instances = new Set();
     const saved = await this.loadData();
+    this.order = createMonthOrder(saved, data=>this.saveData(data));
     try { this.config = parseSettings({...DEFAULTS,...saved}); }
     catch (error) {
       this.config = parseSettings(DEFAULTS);
@@ -91,7 +92,7 @@ module.exports = class PlanYearMonthDay extends Plugin {
           });
           return;
         }
-        for (const kind of panes) cleanups.push(mountPanel(this.app,host.createDiv(),config,kind));
+        for (const kind of panes) cleanups.push(mountPanel(this.app,host.createDiv(),config,kind,this.order));
       } catch (error) { host.createEl("p",{text:error.message}); }
     };
     const instance = {render, dispose:()=>{

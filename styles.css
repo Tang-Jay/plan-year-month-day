@@ -68,6 +68,25 @@
 .pymd-panel .wm-matrix th { font-weight: 500; font-size: .8rem; }
 .pymd-panel .wm-habit button.wm-goal { display: block; width: 100%; min-width: 0; min-height: 24px; padding: 2px 0; border: 0; border-radius: 5px; background: transparent; box-shadow: none; color: var(--text-muted); font-size: 12px; font-weight: 400; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
 .pymd-panel .wm-habit button.wm-goal:hover { background: var(--background-modifier-hover); color: inherit; }
+.pymd-panel .wm-table-frame > table.wm-matrix th.wm-sortable { padding-inline-start:22px; }
+.pymd-panel .wm-sortable .wm-habit-name { cursor:grab; user-select:none; }
+.pymd-panel .wm-habit button.wm-order-handle {
+  position:absolute; inset:0 auto 0 0; width:22px; min-width:0; height:100%; padding:0; margin:0;
+  display:flex; align-items:center; justify-content:center; border:0; border-radius:5px;
+  color:var(--text-muted); background:transparent; box-shadow:none; cursor:grab; touch-action:none; user-select:none;
+}
+.pymd-panel .wm-order-handle::before {
+  content:""; width:3px; height:3px; border-radius:50%; margin-inline-end:6px;
+  background:currentColor; box-shadow:0 -6px,0 6px,6px -6px,6px 0,6px 6px;
+}
+.pymd-panel .wm-habit button.wm-order-handle:is(:hover,:focus-visible,:active) {
+  background:var(--background-modifier-hover); color:var(--text-accent);
+}
+.pymd-panel .wm-habit button.wm-order-handle:focus-visible { outline:2px solid var(--interactive-accent); outline-offset:-2px; }
+.pymd-panel .wm-moving .wm-habit button.wm-order-handle { cursor:grabbing; color:var(--text-accent); }
+.pymd-panel .wm-matrix .wm-moving > :is(th,td) { background-color:var(--background-secondary); }
+.pymd-panel .wm-matrix .wm-drop-before > :is(th,td) { box-shadow:inset 0 3px var(--interactive-accent); }
+.pymd-panel .wm-matrix .wm-drop-after > :is(th,td) { box-shadow:inset 0 -3px var(--interactive-accent); }
 /* The cell sets a minimum height. Date buttons fill the row even when a subject wraps. */
 .pymd-panel .wm-table-frame > table.wm-matrix tbody td:not(.wm-progress) {
   height:36px; padding:0;
@@ -158,7 +177,7 @@
 .pymd-panel .wm-plan-summary button.wm-plan-jump { padding:4px 9px; min-height:28px; height:auto; border-radius:6px; font-size:12px; font-weight:600; background:color-mix(in srgb,var(--plan-purple) 9%,var(--background-primary)); color:var(--plan-ink); box-shadow:none; }
 .pymd-panel .wm-plan-summary button.wm-plan-jump:hover { background:color-mix(in srgb,var(--plan-purple) 16%,var(--background-primary)); }
 .pymd-panel .wm-plan-card { display:flex; flex-direction:column; }
-.pymd-panel .wm-plan-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px 10px; }
+.pymd-panel .wm-plan-grid { --wm-row-gap:14px; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:var(--wm-row-gap) 10px; }
 .pymd-panel .wm-plan-card,.pymd-panel .wm-month-card {
   --month-ink:color-mix(in srgb,var(--plan-color) 38%,var(--text-normal));
   --month-paper:color-mix(in srgb,var(--plan-color) 13%,var(--background-primary));
@@ -207,12 +226,38 @@
 .pymd-panel .wm-plan-date.has-tasks::after,.pymd-panel .wm-plan-date.is-finished::after { content:""; position:absolute; bottom:1px; width:4px; height:4px; border-radius:50%; background:var(--month-ink); }
 .pymd-panel .wm-plan-date.is-finished::after { width:7px; height:3px; background:#17af86; border-radius:3px; }
 .pymd-panel .wm-plan-card .wm-plan-date:hover,.pymd-panel .wm-plan-notes button:hover { background:color-mix(in srgb,var(--plan-color) 27%,var(--background-primary)); }
-.pymd-panel .wm-plan-notes { flex:1 0 auto; min-height:68px; border-top:1px solid var(--wm-border); background:var(--month-paper); }
-.pymd-panel .wm-plan-notes button { justify-content:flex-start; white-space:normal; padding:5px 7px; gap:5px; min-height:32px; text-align:left; font-size:12px; line-height:1.5; border-bottom:1px dotted color-mix(in srgb,var(--month-ink) 27%,transparent); }
-.pymd-panel .wm-plan-note .wm-plan-mark { font-weight:700; color:var(--month-ink); flex:none; }
+.pymd-panel .wm-plan-notes { --wm-rule:1px dotted color-mix(in srgb,var(--month-ink) 27%,transparent); flex:1 0 auto; min-height:68px; border-top:1px solid var(--wm-border); background:var(--month-paper); }
+.pymd-panel .wm-plan-notes > :is(button,.wm-linked-note) { display:flex; align-items:center; justify-content:flex-start; white-space:normal; padding:5px 7px; gap:5px; min-height:32px; text-align:left; font-size:12px; line-height:1.5; border-bottom:var(--wm-rule); }
+/* Share row heights across neighboring months, including wrapped titles. */
+.pymd-panel .wm-plan-grid.wm-ruled { row-gap:0; }
+.pymd-panel .wm-ruled .wm-plan-card,.pymd-panel .wm-ruled .wm-plan-notes {
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:subgrid;
+}
+.pymd-panel .wm-ruled .wm-plan-card { grid-row:span var(--wm-month-rows); margin-bottom:var(--wm-row-gap); }
+.pymd-panel .wm-ruled .wm-plan-notes { grid-row:4/-1; min-height:0; }
+.pymd-panel .wm-plan-guide { grid-column:1; position:relative; overflow:hidden; pointer-events:none; }
+.pymd-panel .wm-plan-spare { min-height:33px; }
+.pymd-panel .wm-plan-guide::after { content:""; position:absolute; inset:auto 0 0; border-bottom:var(--wm-rule); }
+.pymd-panel .wm-linked-note { cursor:pointer; }
+.pymd-panel .wm-linked-note:hover { background:color-mix(in srgb,var(--plan-color) 27%,var(--background-primary)); }
+.pymd-panel .wm-plan-notes > .wm-plan-note { align-items:baseline; }
+.pymd-panel .wm-linked-note button.wm-plan-mark { width:auto; font-size:inherit; }
+.pymd-panel a.wm-task-link { color:var(--link-color,var(--text-accent)); text-decoration:underline; text-underline-offset:2px; cursor:pointer; overflow-wrap:anywhere; }
+.pymd-panel a.wm-task-link:hover { color:var(--link-color-hover,var(--text-accent-hover)); }
+.pymd-panel .wm-plan-notes .wm-plan-icon { flex:0 0 1.25em; min-width:0; text-align:left; }
+/* Keep the same first-line baseline when there is no checkmark. */
+.pymd-panel .wm-plan-icon:empty::before { content:"\00a0"; }
+.pymd-panel .wm-plan-note .wm-plan-mark {
+  display:flex; align-items:center; flex:none; gap:0; min-height:22px; white-space:nowrap;
+  line-height:inherit; font-weight:700; color:var(--month-ink);
+}
 .pymd-panel .wm-plan-note .wm-plan-text { display:block; min-width:0; white-space:normal; overflow-wrap:anywhere; }
 .pymd-panel .wm-plan-note.is-finished .wm-plan-text { text-decoration:line-through; color:var(--text-muted); }
-.pymd-panel .wm-plan-card .wm-plan-add { color:var(--month-ink); }
+.pymd-panel .wm-plan-note.is-finished .wm-task-link,
+.pymd-panel .wm-habit-name.is-finished,
+.pymd-panel .wm-habit-name.is-finished .wm-task-link,
+.pymd-panel .wm-task-title input:checked + strong .wm-task-link { text-decoration-line:line-through; }
+.pymd-panel .wm-plan-card .wm-plan-add { gap:0; min-height:34px; color:var(--month-ink); }
 .pymd-panel dialog.wm-plan-full { width:min(1450px,96vw); max-width:96vw; max-height:94dvh; padding:16px; background:var(--background-primary); color:var(--text-normal); border:1px solid var(--wm-border); border-radius:12px; overflow:auto; }
 .pymd-panel .wm-plan-full::backdrop { background:rgb(0 0 0 / 40%); }
 .pymd-panel .wm-plan-full .wm-plan { margin-top:0; }
@@ -221,6 +266,19 @@
 .pymd-panel .wm-plan-line { display:grid; align-items:center; grid-template-columns:20px minmax(0,1fr) auto; gap:8px; padding:5px 0; }
 .pymd-panel .wm-plan-line input[type=checkbox] { width:17px; height:17px; margin:0; cursor:pointer; }
 .pymd-panel .wm-plan-line input[type=text] { min-width:0; height:37px; }
+.pymd-panel .wm-wiki-list:not([hidden]) {
+  position:relative; min-width:0; max-height:min(210px,30dvh); overflow-y:auto;
+  overscroll-behavior:contain; padding:4px; border:1px solid var(--wm-border);
+  background:var(--background-primary); border-radius:8px;
+}
+.pymd-panel .wm-plan-lines .wm-wiki-list { margin:0 0 5px 28px; }
+.pymd-panel .wm-task-fields .wm-wiki-list:not([hidden]) { margin-top:-10px; }
+.pymd-panel .wm-wiki-option,.pymd-panel .wm-wiki-none { padding:6px 9px; font-size:13px; line-height:1.4; border-radius:5px; }
+.pymd-panel .wm-wiki-option { cursor:pointer; }
+.pymd-panel .wm-wiki-option :is(span,small) { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pymd-panel .wm-wiki-option small,.pymd-panel .wm-wiki-none { color:var(--text-muted); }
+.pymd-panel .wm-wiki-option:hover { background:var(--background-modifier-hover); }
+.pymd-panel .wm-wiki-option[aria-selected=true] { background:color-mix(in srgb,var(--interactive-accent) 15%,var(--background-primary)); color:var(--text-accent); }
 .pymd-panel .wm-plan-line.is-complete input[type=text],.pymd-panel .wm-plan-line.is-removing input[type=text] { text-decoration:line-through; color:var(--text-muted); }
 .pymd-panel .wm-plan-line .wm-plan-remove { margin:0; background:none; border:0; padding:4px; font-size:12px; box-shadow:none; color:var(--text-muted); }
 .pymd-panel .wm-plan-line.is-removing .wm-plan-remove { color:var(--text-accent); }
@@ -228,7 +286,7 @@
 .pymd-panel .wm-plan-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 @container (max-width:1120px) { .pymd-panel .wm-plan-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @container (max-width:775px) { .pymd-panel .wm-plan-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@container (max-width:577px) { .pymd-panel .wm-plan-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 6px; } }
+@container (max-width:577px) { .pymd-panel .wm-plan-grid { --wm-row-gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:6px; } }
 @container (max-width:400px) {
   .pymd-panel .wm-plan-grid { grid-template-columns:1fr; }
   .pymd-panel .wm-plan-dates { grid-auto-rows:34px; }
@@ -242,8 +300,13 @@
 
 .pymd-panel .wm-subjects.wm-single { grid-template-columns:1fr; }
 .pymd-panel .wm-no-tasks { grid-column:1/-1; font-size:13px; color:var(--text-muted); }
-.pymd-panel .wm-task-title { display:flex; align-items:center; gap:6px; cursor:pointer; min-width:0; }
-.pymd-panel .wm-task-title input[type=checkbox] { margin:0; flex:none; cursor:pointer; }
+.pymd-panel .wm-task-title { display:flex; align-items:flex-start; gap:6px; cursor:pointer; min-width:0; }
+.pymd-panel .wm-task-title input[type=checkbox] {
+  flex:none; cursor:pointer; font-size:inherit; line-height:inherit;
+  /* Center the checkbox within the first line even when the title wraps. */
+  margin:0; margin-block-start:calc((1lh - var(--checkbox-size,16px)) / 2);
+}
+.pymd-panel .wm-task-title input[type=checkbox]:disabled { cursor:help; }
 .pymd-panel .wm-task-title input:checked + strong { color:var(--text-muted); text-decoration:line-through; }
 .pymd-panel .wm-subject-heading strong,.pymd-panel .wm-detail-row span { overflow-wrap:anywhere; }
 .pymd-panel .wm-day-body button:disabled { opacity:.5; cursor:default; }

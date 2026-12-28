@@ -1,6 +1,6 @@
 "use strict";
 
-const { Plugin, ItemView, MarkdownRenderChild, PluginSettingTab, Setting, Notice, TFile, TFolder, normalizePath } = require("obsidian");
+const { Plugin, ItemView, MarkdownRenderChild, PluginSettingTab, Setting, Notice, Menu, TFile, TFolder, normalizePath } = require("obsidian");
 const VIEW_TYPE = "plan-year-month-day-view";
 const BOARD_NAME = "任务看板";
 const PANELS = ["day", "month", "year"];
@@ -86,7 +86,7 @@ class BoardSettings extends PluginSettingTab {
         try {
           const next = parseSettings(draft);
           missingNotes(this.app.vault,next);
-          await board.saveData({tasks:next.tasks,records:next.records,presets:next.presets});
+          await board.order.saveSettings(next);
           board.config = next;
           board.refreshBoards();
           new Notice(BOARD_NAME + "设置已保存");
