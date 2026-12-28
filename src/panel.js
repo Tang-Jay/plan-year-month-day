@@ -34,6 +34,12 @@ function taskCompleted(task, reached) {
   return task.done || (task.key.length === 7 && reached(task.key).has(task.name));
 }
 
+// A dated task uses its own checkbox, even when a monthly subject has the same title.
+function datedProgress(items, key) {
+  if (key.length !== 10) return [];
+  return (items.get(key) ?? []).map((task,index)=>({task, index, value:task.done ? 1 : 0, goal:{amount:1}}));
+}
+
 function calendarYears(items) {
   const years = new Map();
   for (const [key, tasks] of items) {
@@ -125,6 +131,7 @@ function mountPanel(app, root, settings, view, order) {
     return check;
   }
   const palette = ["#0D9488","#6564D3","#C43973","#287EC0","#A86514","#54841B"];
+  const datedColor = index => palette[(index+1)%palette.length];
   function subjectsFor(date) {
     const month = keyOf(date).slice(0,7);
     const tasks = planItems.get(month) ?? [];
@@ -254,7 +261,6 @@ function mountPanel(app, root, settings, view, order) {
     return r.value != null ? r.value + " " + h.unit : sourceLabel(r);
   }
   function periodLabel(label,start,h,goal) {
-    label.style.color = h.color;
     const caption = goal ? "总数：" + goal.amount : "总数：XX";
     const edit = button(label, caption, () => showGoal(start,h,goal),
       monthLabel(start) + " · " + h.label + " · " + caption + (goal ? " · 修改目标" : " · 设置目标"));
@@ -475,6 +481,7 @@ function mountPanel(app, root, settings, view, order) {
         return input;
       });
       if(date>today) return;
+      if (planItems.has(key)) el("p","wm-subtitle","日任务请在每日记录的卡片上勾选，每项计 1 次。",body);
       if (!editing && rows.length) {
         const link=el("a","internal-link","打开计数记录",body);
         link.href=recordPath;
@@ -517,7 +524,7 @@ function mountPanel(app, root, settings, view, order) {
     b.classList.add("wm-day", "wm-" + r.kind);
     b.disabled = r.kind === "future";
     if (!b.disabled) b.setAttribute("aria-haspopup","dialog");
-    if (keyOf(date) === keyOf(today)) { parent.classList.add("wm-current-column"); b.setAttribute("aria-current", "date"); }
+    if (parent.classList.contains("wm-current-column")) b.setAttribute("aria-current", "date");
   }
   function planTitle(parent, title, subtitle) {
     const heading = el("div", "wm-plan-title", null, parent);
@@ -632,7 +639,7 @@ function mountPanel(app, root, settings, view, order) {
         hint.style.removeProperty("color");
         hint.textContent = monthly.checked
           ? "从所选月份的 1 日开始，该月的进度卡会同步显示。"
-          : "固定日期任务保存在计划任务中，可选择未来日期。";
+          : "日任务显示在月计划和指定日期的每日记录里，勾选完成计 1 次。可提前安排未来日期。";
       }
       showTiming();
       scope.addEventListener("change",()=>{
@@ -756,6 +763,26 @@ function mountPanel(app, root, settings, view, order) {
     },true);
   }
 
+  function taskCard(cards, task, color) {
+    const box = el("div", "wm-subject", null, cards);
+    box.style.setProperty("--subject", color);
+    const heading = el("div", "wm-subject-heading", null, box);
+    const tasks = planItems.get(task.key);
+    const label = el("label","wm-task-title",null,heading);
+    const check = taskCheckbox(label,task);
+    taskText(el("strong","",null,label),task.name);
+    check.addEventListener("change",async()=>{
+      const edits = tasks.map(t=>t===task ? {...t,done:check.checked} : t);
+      check.disabled = true;
+      let error;
+      try { await taskWriter.save(task.key,tasks,edits); }
+      catch (err) { error = err; }
+      await reload();
+      if (active && error) showMessage("任务未保存：" + error.message);
+    });
+    return {box,heading};
+  }
+
   function renderToday() {
     const date = state.day;
     const start = monthOf(date);
@@ -780,14 +807,17 @@ function mountPanel(app, root, settings, view, order) {
     const panel = el("div", "wm-month-card", null, card);
     const band = el("div", "wm-month-band", null, panel);
     const subjects = subjectsFor(date);
+    const dated = upcoming ? [] : datedProgress(planItems,keyOf(date));
     band.setAttribute("aria-live","polite");
     el("strong", "wm-eyebrow", upcoming ? monthLabel(start) + " · 月任务" : dayLabel + monthLabel(date) + " " + date.getUTCDate() + " 日", band);
     el("span", "", upcoming ? "共 " + subjects.length + " 项" : "星期" + weekNames[(date.getUTCDay() + 6) % 7], band);
     const cards = el("section", "wm-subjects", null, panel);
-    cards.setAttribute("aria-label","当月任务");
+    cards.setAttribute("aria-label",upcoming ? "当月任务" : "当天的月任务和日任务");
     cards.dataset.month = keyOf(start).slice(0,7);
-    if (!subjects.length && !planError) el("p","wm-no-tasks","本月还没有月任务。点击「新增任务」，选择「月计划」开始。",cards);
-    if (subjects.length === 1) cards.classList.add("wm-single");
+    if (!subjects.length && !dated.length && !planError) el("p","wm-no-tasks",upcoming
+      ? "本月还没有月任务。点击「新增任务」，选择「月计划」开始。"
+      : "当天还没有任务。点击「新增任务」安排月任务或日任务。",cards);
+    if (subjects.length + dated.length === 1) cards.classList.add("wm-single");
     let total = 0, count = 0;
     const before = totalsBefore(date, subjects);
     for (const [i, h] of subjects.entries()) {
@@ -796,22 +826,7 @@ function mountPanel(app, root, settings, view, order) {
       const goal = goalFor(start, h);
       const sum = upcoming || before[i] == null || r.kind === "invalid" ? null : before[i] + (r.value ?? 0);
       const percent = progressPercent(sum, goal);
-      const box = el("div", "wm-subject", null, cards);
-      box.style.setProperty("--subject", h.color);
-      const heading = el("div", "wm-subject-heading", null, box);
-      const task = h.task, tasks = planItems.get(task.key);
-      const label = el("label","wm-task-title",null,heading);
-      const check = taskCheckbox(label,task);
-      taskText(el("strong","",null,label),h.title);
-      check.addEventListener("change",async()=>{
-        const edits = tasks.map(t=>t===task ? {...t,done:check.checked} : t);
-        check.disabled = true;
-        let error;
-        try { await taskWriter.save(task.key,tasks,edits); }
-        catch (err) { error = err; }
-        await reload();
-        if (active && error) showMessage("月任务未保存：" + error.message);
-      });
+      const {box,heading} = taskCard(cards,h.task,h.color);
       if (!goal) {
         const edit = button(heading, "设置总数", () => showGoal(start, h, goal), monthLabel(start) + " · " + h.label + " · 设置目标总数");
         edit.classList.add("wm-set-goal");
@@ -829,18 +844,34 @@ function mountPanel(app, root, settings, view, order) {
       editGoal.classList.add("wm-card-goal");
       editGoal.setAttribute("aria-haspopup","dialog");
     }
+    let done = 0;
+    for (const {task,index,value,goal} of dated) {
+      done += value;
+      const {box,heading} = taskCard(cards,task,datedColor(index));
+      box.classList.add("wm-dated-task");
+      const percent = progressPercent(value,goal);
+      el("strong","wm-day-percent",percent,heading);
+      progressTrack(box,percent);
+      const values = el("div","wm-count-values",null,box);
+      el("span","","当天 " + value + " 次",values);
+      const ratio = "日任务 " + countRatio(value,goal);
+      const edit = button(values,ratio,()=>editPlan(task.key,index),
+        task.key + " · " + wikiLabel(task.name) + " · " + ratio + " · 编辑日任务");
+      edit.classList.add("wm-card-goal");
+      edit.setAttribute("aria-haspopup","dialog");
+    }
     const footer=el("div","wm-day-body",null,panel);
-    if (upcoming) {
-      el("span","","该月开始后可填写计数",footer);
-      addTaskShortcuts(card,el("div","wm-count-actions wm-plan-only",null,footer),date);
-      return;
+    let summary = "";
+    if (upcoming) summary = "该月开始后可填写计数";
+    else {
+      if (count || done) summary = (count===subjects.length ? "当天合计 " : "当天已记录 ") + (total+done) + " 次";
+      else if (subjects.length) summary = dated.length ? "月任务未填" : "当天未填";
+      if (dated.length) summary += (summary ? " · " : "") + "日任务 " + done + "/" + dated.length;
     }
-    el("span","",count ? (count===subjects.length?"当天合计 ":"当天已记录 ")+total+" 次" : "当天未填",footer);
-    const group = countActions(footer,date,mode=>showDayDetails(date,mode));
-    if (!subjects.length) {
-      group.querySelectorAll("button").forEach(b=>b.disabled=true);
-      footer.firstChild.textContent = "";
-    }
+    el("span","",summary,footer);
+    const group = upcoming || !subjects.length
+      ? el("div","wm-count-actions wm-plan-only",null,footer)
+      : countActions(footer,date,mode=>showDayDetails(date,mode));
     addTaskShortcuts(card,group,date);
   }
   function renderMonthProgress(cell, habit, future, total, goal) {
@@ -859,12 +890,20 @@ function mountPanel(app, root, settings, view, order) {
     cell.setAttribute("aria-label", cell.title + "，进度 " + percent);
     progressTrack(cell, percent);
   }
+  function gridRow(body, task, color) {
+    const row = el("tr", "", null, body);
+    row.style.setProperty("--subject", color);
+    const label = el("th", "wm-habit", null, row);
+    label.scope = "row";
+    label.style.color = color;
+    const name = el("span","wm-habit-name",null,label);
+    name.classList.toggle("is-finished",completed(task));
+    taskText(name,task.name);
+    const progress = el("td", "wm-progress", null, row);
+    return {row,label,progress};
+  }
   function renderMonthGrid(parent, start) {
     const subjects = subjectsFor(start);
-    if (!subjects.length) {
-      if (!planError) el("p", "wm-empty", "本月还没有月任务。点击「新增任务」，选择「月计划」开始。", parent);
-      return;
-    }
     const wrap = el("div", "wm-scroll", null, parent);
     wrap.dataset.month = keyOf(start);
     const frame = el("div", "wm-table-frame", null, wrap);
@@ -880,30 +919,56 @@ function mountPanel(app, root, settings, view, order) {
     const header = el("tr", "", null, el("thead", "", null, table));
     el("th", "", "科目 / 日期", header).scope = "col";
     el("th", "wm-progress", "进度", header).scope = "col";
-    const dateClass = date => [0,6].includes(date.getUTCDay()) ? "wm-weekend" : "";
-    for (const date of dates) {
-      const cell = el("th", dateClass(date), String(date.getUTCDate()), header);
+    const columns = dates.map(date=>{
+      const key = keyOf(date);
+      const classes = [0,6].includes(date.getUTCDay()) ? ["wm-weekend"] : [];
+      if (key === keyOf(today)) classes.push("wm-current-column");
+      const cls = classes.join(" ");
+      const cell = el("th", cls, null, header);
       cell.scope = "col";
-      if (keyOf(date) === keyOf(today)) cell.classList.add("wm-current-column");
-    }
-    const body = el("tbody", "", null, table);
+      const add = button(cell,String(date.getUTCDate()),()=>editPlan(key),key+" · 添加或编辑日任务");
+      add.classList.add("wm-date-heading");
+      add.setAttribute("aria-haspopup","dialog");
+      if (key === keyOf(today)) add.setAttribute("aria-current","date");
+      return {key,cls};
+    });
+    const body = subjects.length ? el("tbody", "", null, table) : null;
     let maxLength = 0;
     for (const habit of subjects) {
-      const row = el("tr", "", null, body);
-      row.style.setProperty("--subject", habit.color);
-      const label = el("th", "wm-habit", null, row);
-      const name = el("span","wm-habit-name",null,label);
-      name.classList.toggle("is-finished",completed(habit.task));
-      taskText(name,habit.title);
-      label.scope = "row";
+      const {row,label,progress} = gridRow(body,habit.task,habit.color);
       const goal = goalFor(start,habit);
       periodLabel(label,start,habit,goal);
-      const progress = el("td", "wm-progress", null, row);
       const total = monthlyTotal(dates, date=>reading(date,habit), (date,r,running)=>{
-        dayButton(el("td", dateClass(date), null, row), date, habit, r, running, goal);
+        dayButton(el("td", columns[date.getUTCDate()-1].cls, null, row), date, habit, r, running, goal);
       });
       maxLength = Math.max(maxLength, countRatio(total, goal).length);
       renderMonthProgress(progress, habit, start > today, total, goal);
+    }
+    // Keep one-off tasks in calendar order, outside the body used for monthly sorting.
+    const dated = columns.flatMap(({key})=>datedProgress(planItems,key));
+    if (dated.length) {
+      const dayBody = el("tbody","wm-dated-rows",null,table);
+      for (const {task,index,value,goal} of dated) {
+        const color = datedColor(index);
+        const {row,label,progress} = gridRow(dayBody,task,color);
+        const caption = task.key + " · " + wikiLabel(task.name);
+        const edit = ()=>editPlan(task.key,index);
+        const badge = button(label, Number(task.key.slice(-2))+"日 · 日任务", edit, caption+" · 编辑日任务");
+        badge.classList.add("wm-goal");
+        badge.setAttribute("aria-haspopup","dialog");
+        renderMonthProgress(progress,{label:caption,color},false,value,goal);
+        const ratio = countRatio(value,goal);
+        for (const {key,cls} of columns) {
+          const cell = el("td",cls,null,row);
+          if (key !== task.key) continue;
+          const entry = button(cell,ratio,edit,caption+" · 日任务 "+ratio+" · 查看或修改");
+          entry.classList.add("wm-day",value ? "wm-value" : "wm-zero");
+          entry.setAttribute("aria-haspopup","dialog");
+          if (key === keyOf(today)) entry.setAttribute("aria-current","date");
+        }
+      }
+    } else if (!subjects.length && !planError) {
+      el("p","wm-empty","本月还没有任务。点上方日期添加日任务，或在「每日记录」里新增月任务。",parent);
     }
     const dayWidth = Math.max(44, maxLength * 8 + 10);
     if (sortable) {
@@ -933,8 +998,8 @@ function mountPanel(app, root, settings, view, order) {
     section.style.setProperty("--plan-color", planColors[start.getUTCMonth()]);
     nav(section, "月计划", () => select(shiftMonth(start,-1)),
       () => { today=localToday(); select(today); }, () => select(shiftMonth(start,1)), "回到本月");
-    const tip = (planItems.get(keyOf(start).slice(0,7))?.length ?? 0)>1 ? "拖动科目左侧手柄排序，也可点击手柄上移或下移。" : "";
-    el("p","wm-plan-help",tip+"点虚线圈补记次数，点数字查看或修改。数字为截至当天的累计次数/目标总数，XX 表示未设目标。",section);
+    const tip = (planItems.get(keyOf(start).slice(0,7))?.length ?? 0)>1 ? "拖动或点击左侧手柄调整月任务顺序。" : "";
+    el("p","wm-plan-help",tip+"点表头日期添加日任务，点虚线圈补记月任务，点数字查看或修改。月任务显示累计次数/目标总数，XX 表示未设目标。",section);
     const card = el("div","wm-month-card",null,section);
     const band = el("div","wm-month-band",null,card);
     el("strong", "", monthLabel(start), band);
@@ -1099,7 +1164,8 @@ function mountPanel(app, root, settings, view, order) {
     }
     tasks.forEach(addRow);
     const next = addRow();
-    const status = el("div","wm-plan-hint", key.length===7 ? "达标后自动勾选。改名会保留本月的每日计数和自定目标，其他月份不受影响。" : "勾选表示完成，保存后生效。",body);
+    const status = el("div","wm-plan-hint", key.length===7 ? "达标后自动勾选。改名会保留本月的每日计数和自定目标，其他月份不受影响。"
+      : date ? "每项日任务默认 1 次。保存后同步到月计划、当天的每日记录和年历。" : "勾选表示完成，保存后生效。",body);
     const defaultHint = status.textContent;
     status.setAttribute("role","status");
     const actions = el("div","wm-plan-actions",null,body);

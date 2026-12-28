@@ -43,23 +43,34 @@ function wikiAt(value, caret) {
 
 const wikiFold = text=>text.normalize("NFKC").toLowerCase();
 const linkable = text=>typeof text==="string" && text.trim() && !/[\[\]|\r\n]/.test(text);
-function linkIndex(app) {
-  const recent = new Map(app.workspace.getLastOpenFiles().map((path,i)=>[path,i]));
-  const rows = [];
-  // Only inspect the local index when a link is being typed. Never read note bodies.
-  for (const file of app.vault.getFiles()) {
-    if (!linkable(file.path) || file.path.includes("#")) continue;
+// A link picker belongs to a single task input. Resolve only relevant paths and
+// inspect one folder's direct children when the user supplies a folder prefix.
+function linkCandidates(app,source,folder) {
+  const rows = new Map();
+  function add(file,recent=Infinity) {
+    if (!file?.extension || rows.has(file.path) || !linkable(file.path) || file.path.includes("#")) return;
     const note = file.extension==="md";
     const title = note ? file.basename : file.name;
     const fm = note ? app.metadataCache.getFileCache(file)?.frontmatter : null;
     const aliases = fm?.aliases ?? fm?.alias ?? [];
     const names = [title,...[aliases].flat().filter(linkable)];
-    rows.push({file,title,note,names,keys:names.map(wikiFold),path:wikiFold(file.path),recent:recent.get(file.path)??Infinity});
+    rows.set(file.path,{file,title,note,names,keys:names.map(wikiFold),path:wikiFold(folder ? file.name : file.path),recent});
   }
-  return rows;
+  if (folder) {
+    if (folder.split("/").every(part=>part && part!=="." && part!=="..")) {
+      const dir = app.vault.getFolderByPath(folder);
+      if (dir && !dir.isRoot()) for (const file of dir.children) add(file);
+    }
+  } else {
+    app.workspace.getLastOpenFiles().forEach((path,i)=>add(app.vault.getFileByPath(path),i));
+    const links = app.metadataCache.getCache(source)?.links ?? [];
+    for (const target of new Set(links.map(ref=>ref.link.split("#")[0]).filter(Boolean)))
+      add(app.metadataCache.getFirstLinkpathDest(target,source));
+  }
+  return {folder,rows,add};
 }
 
-function linkSuggestions(app,source,rows,query) {
+function linkSuggestions(app,source,query,state={}) {
   const hash = query.indexOf("#");
   if (hash>=0) {
     const path = query.slice(0,hash).trim();
@@ -70,14 +81,22 @@ function linkSuggestions(app,source,rows,query) {
     return headings.filter(h=>linkable(h.heading) && wikiFold(h.heading).includes(needle)).slice(0,10)
       .map(h=>({title:h.heading,detail:file.path,link:path+"#"+h.heading}));
   }
-  const needle = wikiFold(query.trim());
+  const path = query.trim(), slash = path.lastIndexOf("/");
+  const folder = slash>0 ? path.slice(0,slash) : "";
+  if (state.candidates?.folder!==folder) state.candidates=linkCandidates(app,source,folder);
+  const cache=state.candidates;
+  // A complete name or path can resolve anywhere without listing unrelated files.
+  const exact = path && !path.endsWith("/") ? app.metadataCache.getFirstLinkpathDest(path,source) : null;
+  const needle = wikiFold(folder ? path.slice(slash+1) : path);
   const matches = [];
-  for (const row of rows) {
+  if (exact) cache.add(exact);
+  for (const row of cache.rows.values()) {
     let rank = !needle ? 0 : row.path.includes(needle) ? 6 : 7, alias;
     if (needle) row.keys.forEach((key,i)=>{
       const score = (key===needle ? 0 : key.startsWith(needle) ? 2 : key.includes(needle) ? 4 : 8) + (i ? 1 : 0);
       if (score < rank) { rank=score; alias=i ? row.names[i] : undefined; }
     });
+    if (row.file===exact && rank>0) rank=0;
     if (rank<7) matches.push({row,rank,alias});
   }
   matches.sort((a,b)=>a.rank-b.rank || a.row.recent-b.row.recent ||
@@ -106,7 +125,8 @@ function enableTaskLinks(app,source,input,id) {
   input.setAttribute("aria-controls",id);
   input.setAttribute("aria-expanded","false");
   input.autocomplete="off";
-  let rows, token, choices=[], index=-1;
+  const state={};
+  let token, choices=[], index=-1;
   function close() {
     list.hidden=true;
     list.replaceChildren();
@@ -142,12 +162,11 @@ function enableTaskLinks(app,source,input,id) {
     close();
     if (!next) return;
     token=next;
-    rows ??= linkIndex(app);
-    choices=linkSuggestions(app,source,rows,token.query);
+    choices=linkSuggestions(app,source,token.query,state);
     list.hidden=false;
     input.setAttribute("aria-expanded","true");
     if (!choices.length) {
-      list.createDiv({cls:"wm-wiki-none",text:"没有匹配项，可手动输入 ]] 完成链接"});
+      list.createDiv({cls:"wm-wiki-none",text:"试试完整笔记名或文件夹路径加 /，也可手动输入 ]] 完成链接。"});
       return;
     }
     choices.forEach(({title,detail},i)=>{
@@ -168,7 +187,7 @@ function enableTaskLinks(app,source,input,id) {
   input.addEventListener("keyup",e=>{
     if (["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) update(e);
   });
-  input.addEventListener("blur",()=>{close();rows=null;});
+  input.addEventListener("blur",()=>{close();state.candidates=null;});
   input.addEventListener("keydown",e=>{
     if (list.hidden || e.isComposing || e.keyCode===229) return;
     if (!["ArrowDown","ArrowUp","Enter","Tab","Escape"].includes(e.key)) return;

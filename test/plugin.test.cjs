@@ -16,7 +16,7 @@ class Plugin {
 function run() {
   const api = {Plugin,ItemView:class{},PluginSettingTab:class{},MarkdownRenderChild:class{},TFile,TFolder,normalizePath:p=>p};
   const context = {module:{},require:name=>{assert.equal(name,"obsidian");return api;}};
-  vm.runInNewContext(source+"\nObject.assign(module,{parseSettings,createNotes,withMonthlyGoals,calendarYears,calendarSelection,monthlyTotal,taskCompleted,defaults:DEFAULTS});",context);
+  vm.runInNewContext(source+"\nObject.assign(module,{parseSettings,createNotes,withMonthlyGoals,calendarYears,calendarSelection,monthlyTotal,taskCompleted,datedProgress,defaults:DEFAULTS});",context);
   return context.module;
 }
 test("load without reading notes or loading other plugins",async()=>{
@@ -134,6 +134,44 @@ test("automatic completion is scoped to a monthly task and leaves manual state a
   assert.equal(taskCompleted(task,lookup),false);
   assert.equal(taskCompleted({...task,done:true},lookup),true);
   assert.equal(taskCompleted({...task,key:"2028-03-05",done:true},lookup),true);
+});
+
+test("daily cards show only the selected day's one-off tasks, independent of monthly counts",()=>{
+  const {datedProgress}=run();
+  const key="2028-02-29", name="Review [[Notes|draft]]";
+  const first={key,name,done:false}, second={key,name,done:true};
+  const items=new Map([
+    ["2028-02",[{key:"2028-02",name,done:true}]],
+    [key,[first,second]],
+    ["2028-03-01",[{key:"2028-03-01",name,done:true}]]
+  ]);
+  const ratios=date=>Array.from(datedProgress(items,date),r=>[r.value,r.goal.amount]);
+  assert.deepEqual(ratios("2028-02"),[]);
+  assert.deepEqual(ratios("2028-02-28"),[]);
+  assert.deepEqual(ratios(key),[[0,1],[1,1]]);
+  assert.equal(datedProgress(items,key)[0].task,first);
+  first.done=true;
+  assert.deepEqual(ratios(key),[[1,1],[1,1]]);
+  first.done=false;
+  assert.deepEqual(ratios(key),[[0,1],[1,1]]);
+  assert.deepEqual(ratios("2028-03-01"),[[1,1]]);
+});
+
+test("a monthly grid keeps one row per dated task with an editor index local to that day",()=>{
+  const {datedProgress}=run();
+  const keys=["2028-02-01","2028-02-02","2028-02-29"];
+  const task=(key,done=false)=>({key,name:"Report",done});
+  const items=new Map([
+    ["2028-03-01",[task("2028-03-01")]],
+    ["2028-02",[task("2028-02",true)]],
+    [keys[2],[task(keys[2])]],
+    [keys[0],[task(keys[0]),task(keys[0],true)]]
+  ]);
+  const rows=keys.flatMap(key=>datedProgress(items,key));
+  assert.deepEqual(rows.map(r=>[r.task.key,r.index,r.value,r.goal.amount]),[
+    [keys[0],0,0,1],[keys[0],1,1,1],[keys[2],0,0,1]
+  ]);
+  for (const {task,index} of rows) assert.equal(items.get(task.key)[index],task);
 });
 
 test("annual view counts dated and monthly tasks without counting week or year headings",()=>{

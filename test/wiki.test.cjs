@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const wiki = vm.runInNewContext(fs.readFileSync("src/wiki.js","utf8")+
-  "\n({wikiAt,wikiParts,wikiLabel,linkIndex,linkSuggestions,linkedCountKeys})");
+  "\n({wikiAt,wikiParts,wikiLabel,linkSuggestions,linkedCountKeys})");
 
 test("link insertion replaces only the token at the caret, preserving aliases and following text",()=>{
   const at=(before,after="")=>{
@@ -28,16 +28,20 @@ test("suggestions handle recent files, aliases, ambiguous paths, attachments and
     extension:path.split(".").pop(),stat:{mtime:i}
   }));
   const app={
-    vault:{getFiles:()=>files},
+    vault:{
+      getFileByPath:path=>files.find(f=>f.path===path),
+      getFolderByPath:path=>path==="B"?{isRoot:()=>false,children:[files[1]]}:null
+    },
     workspace:{getLastOpenFiles:()=>["Other.md"]},
     metadataCache:{
+      getCache:path=>path==="Tasks.md"?{links:[{link:"Index.pdf"},{link:"Other#第一章"}]}:null,
       getFileCache:f=>f===files[2]?{frontmatter:{aliases:["别名"]},headings:[{heading:"第一章"}]}:null,
       fileToLinktext:f=>f.extension==="md"?f.basename:f.name,
       getFirstLinkpathDest:path=>files.find(f=>f.basename===path||f.path===path)
     }
   };
-  const rows=wiki.linkIndex(app);
-  const find=q=>wiki.linkSuggestions(app,"Tasks.md",rows,q);
+  const state={};
+  const find=q=>wiki.linkSuggestions(app,"Tasks.md",q,state);
   assert.equal(find("")[0].link,"Other");
   assert.equal(find("别名")[0].alias,"别名");
   assert.equal(find("other")[0].link,"Other");
@@ -45,6 +49,58 @@ test("suggestions handle recent files, aliases, ambiguous paths, attachments and
   assert.equal(find("Other#一")[0].link,"Other#第一章");
   assert.equal(find("index")[0].link,"Index.pdf");
   assert.equal(find("none").length,0);
+});
+test("a link query only touches recent, referenced, exact or explicitly scoped targets",()=>{
+  const note=path=>({path,name:path.split("/").pop(),basename:path.split("/").pop().slice(0,-3),extension:"md",stat:{mtime:0}});
+  const recent=note("Draft.md"), linked=note("Work/Plan.md"), exact=note("Elsewhere/Final.md"), other=note("Work/Report.md");
+  const touched=[], folders=[], refs=[];
+  const app={
+    vault:{
+      getFileByPath:path=>path===recent.path?recent:null,
+      getFolderByPath:path=>{
+        folders.push(path);
+        return {isRoot:()=>path!=="Work",get children(){
+          assert.equal(path,"Work");
+          return [linked,other,{path:"Work/Nested",get children(){throw Error("recursive access");}}];
+        }};
+      }
+    },
+    workspace:{getLastOpenFiles:()=>["Gone.md",recent.path]},
+    metadataCache:{
+      getCache:path=>{refs.push(path);return {links:[{link:"Plan#Next"},{link:"Plan"}]};},
+      getFileCache:f=>{touched.push(f.path);return {frontmatter:{aliases:[f.basename+" alias"]},headings:[{heading:"Next"}]};},
+      fileToLinktext:f=>f.basename,
+      getFirstLinkpathDest:q=>[recent,linked,exact,other].find(f=>f.basename===q||f.path===q)
+    }
+  };
+  const state={};
+  const find=q=>wiki.linkSuggestions(app,"Tasks.md",q,state);
+  assert.deepEqual(Array.from(find(""),r=>r.title),["Draft","Plan"]);
+  assert.deepEqual(touched,[recent.path,linked.path]);
+  assert.equal(find("Fin").length,0);
+  assert.equal(find("Final")[0].link,"Final");
+  assert.deepEqual(refs,["Tasks.md"]);
+  assert.deepEqual(touched,[recent.path,linked.path,exact.path]);
+  assert.equal(find("Work/Rep")[0].detail,other.path);
+  assert.equal(find("Work/Report alias")[0].alias,"Report alias");
+  assert.equal(find("Work/wor").length,0);
+  assert.deepEqual(folders,["Work"]);
+  for (const path of ["../","//","/","./","Work/../"]) find(path);
+  assert.deepEqual(folders,["Work"]);
+  assert.equal(find("Root/").length,0);
+  assert.deepEqual(folders,["Work","Root"]);
+});
+test("heading lookup can run without any access to workspace history or folders",()=>{
+  const file={path:"Book.md"};
+  const metadataCache={
+    getFirstLinkpathDest:name=>name==="Book"?file:null,
+    getFileCache:f=>{assert.equal(f,file);return {headings:[{heading:"Part one"}]};}
+  };
+  assert.equal(wiki.linkSuggestions({metadataCache},"Tasks.md","Book#one")[0].link,"Book#Part one");
+});
+test("shipping code avoids vault-wide file listing and flagged style declarations",()=>{
+  assert.doesNotMatch(fs.readFileSync("main.js","utf8"),/\b(?:getFiles|getMarkdownFiles|getAllLoadedFiles|getLinkSuggestions)\s*\(/);
+  assert.doesNotMatch(fs.readFileSync("styles.css","utf8"),/\b(?:column-gap|text-decoration-line)\s*:/);
 });
 test("appending links preserves only unambiguous, current-month counts including zero",()=>{
   const key=(names,values={},goals=[])=>wiki.linkedCountKeys(names.map(name=>({name})),"2028-03",

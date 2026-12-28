@@ -196,6 +196,12 @@
   height:28px; color:var(--month-ink); background:var(--month-header); font-weight:650; vertical-align:middle;
 }
 .pymd-panel .wm-month-card .wm-matrix thead th.wm-weekend { background:color-mix(in srgb,var(--plan-color) 30%,var(--month-header)); }
+.pymd-panel .wm-matrix button.wm-date-heading {
+  display:block; width:100%; min-width:0; min-height:24px; padding:0; margin:0;
+  border:0; border-radius:5px; background:transparent; box-shadow:none; font:inherit; color:inherit;
+}
+.pymd-panel .wm-matrix button.wm-date-heading:hover { background:var(--background-modifier-hover); }
+.pymd-panel .wm-matrix button.wm-date-heading:focus-visible { outline-offset:-2px; }
 .pymd-panel .wm-month-card .wm-matrix tbody :is(.wm-habit,.wm-progress) { background:color-mix(in srgb,var(--plan-color) 6%,var(--background-primary)); }
 .pymd-panel .wm-month-card .wm-matrix tbody td.wm-weekend { background:var(--month-paper); }
 .pymd-panel .wm-month-card .wm-matrix .wm-habit { font-weight:650; overflow-wrap:anywhere; white-space:normal; }
@@ -256,7 +262,7 @@
 .pymd-panel .wm-plan-note.is-finished .wm-task-link,
 .pymd-panel .wm-habit-name.is-finished,
 .pymd-panel .wm-habit-name.is-finished .wm-task-link,
-.pymd-panel .wm-task-title input:checked + strong .wm-task-link { text-decoration-line:line-through; }
+.pymd-panel .wm-task-title input:checked + strong .wm-task-link { text-decoration:line-through; }
 .pymd-panel .wm-plan-card .wm-plan-add { gap:0; min-height:34px; color:var(--month-ink); }
 .pymd-panel dialog.wm-plan-full { width:min(1450px,96vw); max-width:96vw; max-height:94dvh; padding:16px; background:var(--background-primary); color:var(--text-normal); border:1px solid var(--wm-border); border-radius:12px; overflow:auto; }
 .pymd-panel .wm-plan-full::backdrop { background:rgb(0 0 0 / 40%); }
@@ -286,7 +292,7 @@
 .pymd-panel .wm-plan-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 @container (max-width:1120px) { .pymd-panel .wm-plan-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @container (max-width:775px) { .pymd-panel .wm-plan-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@container (max-width:577px) { .pymd-panel .wm-plan-grid { --wm-row-gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:6px; } }
+@container (max-width:577px) { .pymd-panel .wm-plan-grid { --wm-row-gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--wm-row-gap) 6px; } }
 @container (max-width:400px) {
   .pymd-panel .wm-plan-grid { grid-template-columns:1fr; }
   .pymd-panel .wm-plan-dates { grid-auto-rows:34px; }
