@@ -37,11 +37,12 @@
   margin:0; height:6px; color:var(--subject); background:color-mix(in srgb,var(--subject) 15%,var(--background-primary));
 }
 .pymd-panel .wm-count-values { font-size:13px; line-height:1.45; overflow-wrap:anywhere; }
-.pymd-panel .wm-count-values .wm-card-goal {
-  min-height:0; padding:0; color:var(--subject-ink); background:transparent; border:0; box-shadow:none;
-  font:inherit; font-weight:600;
+.pymd-panel .wm-count-values :is(.wm-card-goal,.wm-dated-count) {
+  min-height:0; padding:0; color:inherit; background:transparent; border:0; box-shadow:none;
+  font:inherit;
 }
-.pymd-panel .wm-count-values .wm-card-goal:hover { text-decoration:underline; }
+.pymd-panel .wm-count-values .wm-card-goal { color:var(--subject-ink); font-weight:600; }
+.pymd-panel .wm-count-values :is(.wm-card-goal,.wm-dated-count):hover { text-decoration:underline; }
 .pymd-panel .wm-day-body {
   padding:9px 12px; color:var(--month-ink); font-size:13px; font-weight:600;
   background:var(--month-paper); border-top:1px solid var(--month-header);
@@ -142,7 +143,11 @@
 .pymd-panel .wm-detail-header h3 { line-height: 1.5; }
 .pymd-panel .wm-detail-header button { flex-shrink: 0; }
 .pymd-panel .wm-detail-list { margin: 14px 0; }
-.pymd-panel .wm-detail-row { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--wm-border); }
+.pymd-panel .wm-count-group { color:var(--text-muted); font-size:var(--font-ui-small); font-weight:600; }
+.pymd-panel .wm-detail-row + .wm-count-group { margin-top:14px; }
+.pymd-panel .wm-detail-row { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 6px 12px; padding: 10px 0; border-bottom: 1px solid var(--wm-border); }
+.pymd-panel .wm-detail-row > input { min-width:0; }
+.pymd-panel .wm-detail-row > .wm-count-preview { overflow-wrap:anywhere; }
 .pymd-panel .wm-goal-row { grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; }
 .pymd-panel .wm-goal-row input { min-width: 0; }
 .pymd-panel .wm-detail-row dt,.pymd-panel .wm-detail-row dd { margin: 0; }

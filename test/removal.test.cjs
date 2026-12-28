@@ -31,6 +31,38 @@ function setup() {
   const remove=(snapshot,key="2027-03")=>api.save(key,[{name:"A"},{name:"B"}],[{remove:true},{name:"B"}],snapshot);
   return {api,plan,log,vault,remove};
 }
+test("count saves touch only changed files and preflight a mixed edit before writing",async()=>{
+  const {api,plan,log,vault}=setup();
+  const writes=[], process=vault.process;
+  vault.process=async (file,fn)=>{writes.push(file);return process(file,fn);};
+  const save=(edits,change)=>api.saveCounts("2027-03-02",[],edits,change);
+  await save(null,null);
+  await assert.rejects(save([{}],()=>{throw Error("bad count");}),/bad count/);
+  assert.deepEqual(writes,[]);
+  await save(null,text=>text+"updated");
+  assert.deepEqual(writes,[log]);
+  await save([{}],null);
+  assert.deepEqual(writes,[log,plan]);
+  assert.equal(plan.text,"B");
+  assert.equal(log.text,original+"updated");
+});
+test("mixed count saves reject stale plans and compensate after concurrent log changes",async()=>{
+  const {api,plan,log,vault}=setup();
+  const save=()=>api.saveCounts("2027-03-02",[],[{}],text=>text+"updated");
+  plan.text="edited";
+  await assert.rejects(save(),/stale plan/);
+  assert.equal(log.text,original);
+  plan.text="A, B";
+  const process=vault.process;
+  vault.process=async (file,fn)=>{if(file===log)log.text="external";return process(file,fn);};
+  await assert.rejects(save(),/已变动/);
+  assert.equal(plan.text,"A, B");
+  assert.equal(log.text,"external");
+  vault.process=process;
+  await save();
+  assert.equal(plan.text,"B");
+  assert.equal(log.text,"externalupdated");
+});
 test("monthly removal clears zero, positive counts and only the matching target",async()=>{
   const {api,plan,log,remove}=setup();
   await remove(api.snapshot());

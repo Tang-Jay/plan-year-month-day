@@ -34,10 +34,63 @@ function taskCompleted(task, reached) {
   return task.done || (task.key.length === 7 && reached(task.key).has(task.name));
 }
 
-// A dated task uses its own checkbox, even when a monthly subject has the same title.
+// Keep a custom count on the scheduled line. A rename, reorder or duplicate title
+// must never move it to a different task or create a monthly count column.
+function parseDatedTitle(name) {
+  const tag = name.match(/\s+<!-- pymd-day:(\d+)\/(\d+) -->$/);
+  if (!tag) return {name};
+  const dayCount = Number(tag[1]), dayGoal = Number(tag[2]);
+  if (!Number.isSafeInteger(dayCount) || !Number.isSafeInteger(dayGoal) || dayGoal < 1)
+    throw Error("请检查日任务的完成次数和目标总数。");
+  return {name:name.slice(0,tag.index),dayCount,dayGoal};
+}
+
+function datedAmounts(task) {
+  const amount = task.dayGoal ?? 1, count = task.dayCount ?? 0;
+  // The checkbox can also be edited directly in the Markdown file.
+  const value = task.done ? Math.max(amount,count) : count < amount ? count : 0;
+  return {value,goal:{amount}};
+}
+
+function datedMarker(task) {
+  const {value,goal} = datedAmounts(task);
+  if (goal.amount===1 && value<=1) return "";
+  return " <!-- pymd-day:"+value+"/"+goal.amount+" -->";
+}
+
+function updateDatedAmounts(task, {amount,value}) {
+  const current = datedAmounts(task);
+  const dayGoal = amount ?? current.goal.amount, dayCount = value ?? current.value;
+  if (!Number.isSafeInteger(dayGoal) || dayGoal<1) throw Error("目标总数须为正整数。");
+  if (!Number.isSafeInteger(dayCount) || dayCount<0) throw Error("完成次数须为 0 或正整数。");
+  return {...task,dayGoal,dayCount,done:dayCount>=dayGoal};
+}
+
 function datedProgress(items, key) {
   if (key.length !== 10) return [];
-  return (items.get(key) ?? []).map((task,index)=>({task, index, value:task.done ? 1 : 0, goal:{amount:1}}));
+  return (items.get(key) ?? []).map((task,index)=>({task,index,...datedAmounts(task)}));
+}
+
+function parseCount(raw) {
+  if (!raw) return { kind: "missing" };
+  const value = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value)) return { kind: "invalid" };
+  return { kind: value === 0 ? "zero" : "value", value };
+}
+
+// A dated task has exactly one day of progress in either entry mode.
+// Match by position within that date, including duplicate titles.
+function countChanges(tasks, daily, monthly, initial, cumulative) {
+  if (!daily.some(Boolean) && !monthly.some(Boolean)) throw Error("请至少填写一项，未完成可填 0。");
+  const edits = tasks.map((task,i)=>{
+    if (!daily[i]) return task;
+    const {value} = parseCount(daily[i]);
+    if (value == null) throw Error("日任务「"+wikiLabel(task.name)+"」的次数请填 0 或正整数。");
+    return value === datedAmounts(task).value ? task : updateDatedAmounts(task,{value});
+  });
+  const monthlyChanged = monthly.some(Boolean) &&
+    monthly.some((raw,i)=>raw!==initial[i] && (!cumulative || raw!==""));
+  return {edits:edits.some((edit,i)=>edit!==tasks[i]) ? edits : null, monthlyChanged};
 }
 
 function calendarYears(items) {
@@ -128,6 +181,8 @@ function mountPanel(app, root, settings, view, order) {
     // Automatic completion follows the counts. Only manual changes belong in the plan.
     check.disabled = check.checked && !task?.done;
     check.title = check.disabled ? "已达月目标，调整计数或目标后自动更新" : check.checked ? "撤销完成" : "标记完成";
+    if (task?.dayGoal>1 || task?.dayCount>1)
+      check.title = check.checked ? "撤销完成，次数清零" : "标记完成，次数补至目标";
     return check;
   }
   const palette = ["#0D9488","#6564D3","#C43973","#287EC0","#A86514","#54841B"];
@@ -146,12 +201,6 @@ function mountPanel(app, root, settings, view, order) {
 
   // 每行一个日期。按表头读取各列，留空和填写零值分别处理。
   const decodeCell = value => value.replaceAll("&#124;","|").replaceAll("&amp;","&");
-  function parseCount(raw) {
-    if (!raw) return { kind: "missing" };
-    const value = Number(raw);
-    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value)) return { kind: "invalid" };
-    return { kind: value === 0 ? "zero" : "value", value };
-  }
   function parseLog(text) {
     const lines = text.split(/\r?\n/);
     const headers = lines.flatMap((line,j)=>/^## (?:每日|学习)记录$/.test(line.trim()) ? [j] : []);
@@ -378,20 +427,18 @@ function mountPanel(app, root, settings, view, order) {
     const body = el("div","wm-detail-list",null,dialog);
     return {dialog, body};
   }
-  function showGoal(start, h, goal) {
-    const {dialog, body} = detailDialog(monthLabel(start) + " · " + h.label);
+  function amountDialog({title,field="目标总数",amount,unit="次",message,reset,commit}) {
+    const {dialog, body} = detailDialog(title);
     const row = el("div", "wm-detail-row wm-goal-row", null, body);
-    const label = el("label", "", "目标总数", row);
+    const label = el("label", "", field, row);
     const input = el("input", "", null, row);
     input.id = "pymd-goal-" + (++nextControlId);
     label.htmlFor = input.id;
-    input.value = goal?.amount ?? "";
+    input.value = amount ?? "";
     input.placeholder = "XX";
     input.inputMode = "numeric";
-    el("span", "", h.unit, row);
-    const hint = el("p", "wm-subtitle", h.defaultTotal
-      ? "默认总数为 " + h.defaultTotal + " 次。修改只对本月的「" + h.label + "」生效。"
-      : "填写本月计划完成的总次数。进度按本月累计次数计算。", body);
+    el("span", "", unit, row);
+    const hint = el("p", "wm-subtitle", message, body);
     hint.setAttribute("role", "status");
     const actions = el("div", "wm-controls", null, body);
     let busy = false;
@@ -399,8 +446,7 @@ function mountPanel(app, root, settings, view, order) {
       if (busy) return;
       busy = true;
       try {
-        if (target !== null) goalAmount(target);
-        await app.vault.process(recordFile(), text => updateGoal(text,start,h,goal?.line,target));
+        await commit(target);
         dialog.close();
         await reload();
       } catch (err) {
@@ -411,11 +457,7 @@ function mountPanel(app, root, settings, view, order) {
     }
     const submit = button(actions, "保存", () => save(input.value.trim()));
     submit.classList.add("mod-cta");
-    if (goal?.line && h.defaultTotal) {
-      button(actions, "恢复默认", () => save(null));
-    } else if (goal?.line && !h.defaultTotal) {
-      button(actions, "清除目标", () => save(null), "只清除本月该科的目标，保留已填计数");
-    }
+    if (reset) button(actions,reset,()=>save(null),reset==="清除目标" ? "只清除本月该科的目标，保留已填计数" : reset);
     input.addEventListener("keydown", e => {
       if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); submit.click(); }
     });
@@ -423,64 +465,136 @@ function mountPanel(app, root, settings, view, order) {
     input.focus();
     input.select();
   }
+  function showGoal(start, h, goal) {
+    amountDialog({
+      title:monthLabel(start) + " · " + h.label,amount:goal?.amount,unit:h.unit,
+      message:h.defaultTotal
+        ? "默认总数为 " + h.defaultTotal + " 次。修改只对本月的「" + h.label + "」生效。"
+        : "填写本月计划完成的总次数。进度按本月累计次数计算。",
+      reset:goal?.line && (h.defaultTotal ? "恢复默认" : "清除目标"),
+      commit:target=>{
+        if (target!==null) goalAmount(target);
+        return app.vault.process(recordFile(), text=>updateGoal(text,start,h,goal?.line,target));
+      }
+    });
+  }
+  function showDatedAmount(task, editCount=false) {
+    const date = parseDay(task.key), name = wikiLabel(task.name);
+    const tasks = planItems.get(task.key);
+    const {value,goal} = datedAmounts(task);
+    amountDialog({
+      title:monthLabel(date)+" "+date.getUTCDate()+" 日 · "+name,
+      field:editCount ? "完成次数" : "目标总数",
+      amount:editCount ? value : goal.amount,
+      message:editCount
+        ? "填写当天已完成的总次数。达到 "+goal.amount+" 次后自动勾选，填 0 可清零。"
+        : "默认总数为 1 次。修改只对当天的「"+name+"」生效，保留已完成的 "+value+" 次。",
+      reset:editCount ? null : "恢复默认",
+      commit:raw=>{
+        if (editCount && task.key>keyOf(localToday())) throw Error("只能填写今天和以前的日期。");
+        const change = editCount ? {value:parseCount(raw).value} : {amount:raw===null ? 1 : goalAmount(raw)};
+        if (editCount && change.value==null) throw Error("完成次数须为 0 或正整数。");
+        const edited = updateDatedAmounts(task,change);
+        return taskWriter.save(task.key,tasks,tasks.map(t=>t===task ? edited : t));
+      }
+    });
+  }
   function dailyLabel(date) {
     return keyOf(date) === keyOf(today) ? "今日新增计数" : "当日新增计数";
   }
+  function countVerb(key) {
+    return pageMap.has(key) || datedProgress(planItems,key).some(d=>d.value>0) ? "修改" : "填写";
+  }
   function countActions(parent, date, open) {
     const group = el("div", "wm-count-actions", null, parent);
-    const verb = pageMap.has(keyOf(date)) ? "修改" : "填写";
+    const verb = countVerb(keyOf(date));
     const daily = button(group, dailyLabel(date), () => open("daily"));
     const cumulative = button(group, verb+"累计计数", () => open("cumulative"));
     daily.classList.add("wm-edit-daily");
     cumulative.classList.add("wm-edit-cumulative");
     return group;
   }
+  function countInput(row, {label,placeholder,value,disabled=false,preview}) {
+    const input = el("input","",null,row);
+    // Obsidian themes target input[type=text] explicitly.
+    input.type = "text";
+    input.inputMode = "numeric";
+    input.placeholder = placeholder;
+    input.setAttribute("aria-label",label+" · "+placeholder);
+    input.value = value ?? "";
+    input.disabled = disabled;
+    input.addEventListener("focus",()=>input.select(),{once:true});
+    if (!preview) return input;
+    const note = el("small","wm-count-preview",null,row);
+    note.id = "pymd-count-" + (++nextControlId);
+    note.setAttribute("aria-live","polite");
+    input.setAttribute("aria-describedby",note.id);
+    const refresh = ()=>{
+      try {
+        note.textContent = preview(input.value.trim());
+        input.removeAttribute("aria-invalid");
+      } catch (err) {
+        note.textContent = err.message;
+        input.setAttribute("aria-invalid","true");
+      }
+    };
+    input.addEventListener("input",refresh);
+    refresh();
+    return input;
+  }
+  function datedCountRow(body, {task,index,value,goal}, editing, cumulative) {
+    const row = el(editing ? "label":"div","wm-detail-row wm-dated-row",null,body);
+    const name = wikiLabel(task.name);
+    el("span","",name,row).style.color=datedColor(index);
+    if (!editing) return el("strong","",countRatio(value,goal)+" 次",row);
+    const label = "日任务 · "+name;
+    const initial = value || "";
+    if (!cumulative) return countInput(row,{label,placeholder:"当天次数",value:initial});
+    return countInput(row,{
+      label,placeholder:"当天累计次数",value:initial,
+      preview:raw=>{
+        const count = parseCount(raw);
+        if (count.kind==="invalid") throw Error("请填写 0 或正整数。");
+        const total = count.value ?? value;
+        return "当天进度 "+countRatio(total,goal)+" · "+progressPercent(total,goal);
+      }
+    });
+  }
   function showDayDetails(date, initialMode = "view") {
     const key = keyOf(date), rows = pageMap.get(key) ?? [];
     const subjects = subjectsFor(date);
-    if (!subjects.length) return;
+    const tasks = planItems.get(key) ?? [], dated = datedProgress(planItems,key);
+    if (!subjects.length && !dated.length) return;
     const {dialog, body} = detailDialog(key+" · 计数");
     const before = totalsBefore(date, subjects);
     function draw(mode) {
       const editing = mode !== "view", cumulative = mode === "cumulative";
-      const verb = rows.length ? "修改" : "填写";
+      const verb = countVerb(key);
       dialog.querySelector("h3").textContent = key + " · " +
         (editing ? (cumulative ? verb + "累计计数" : dailyLabel(date)) : "计数");
       body.replaceChildren();
-      if(rows.length>1) {el("p","wm-subtitle","日期重复，请先在「计数记录」中合并同一天的记录。",body);return;}
+      if(rows.length>1 && subjects.length) {el("p","wm-subtitle","日期重复，请先在「计数记录」中合并同一天的记录。",body);return;}
+      if (dated.length && subjects.length) el("div","wm-count-group","月任务",body);
       const inputs = subjects.map((h,i)=>{
         const row = el(editing ? "label":"div","wm-detail-row",null,body);
         el("span","",h.label,row).style.color=h.color;
         if (!editing) return el("strong","",describe(reading(date,h),h),row);
-        const input=el("input","",null,row);
-        input.type="text"; input.inputMode="numeric";
-        input.placeholder=cumulative ? "本月累计次数" : "当天次数";
-        if (!cumulative) input.value=rows[0]?.fields.get(h.name)?.raw ?? "";
-        else {
-          const base = before[i], original = rows[0]?.fields.get(h.name)?.value;
-          if (base != null && original != null) input.value = String(base + original);
-          const preview = el("small","wm-count-preview",null,row);
-          preview.setAttribute("aria-live","polite");
-          input.disabled = base == null;
-          const refresh = () => {
-            const value = input.value.trim();
-            try {
-              if (base == null) throw Error("此前的记录有误，请先核对。");
-              const daily = value ? dailyCount(value,base,h) : original;
-              preview.textContent = "此前累计 " + base + " 次 · 当天" + (daily == null ? "未填" : " " + daily + " 次");
-              input.removeAttribute("aria-invalid");
-            } catch (err) {
-              preview.textContent = err.message;
-              input.setAttribute("aria-invalid","true");
-            }
-          };
-          input.addEventListener("input",refresh);
-          refresh();
-        }
-        return input;
+        const label = "月任务 · "+h.label, field = rows[0]?.fields.get(h.name);
+        if (!cumulative) return countInput(row,{label,placeholder:"当天次数",value:field?.raw});
+        const base = before[i], original = field?.value;
+        return countInput(row,{
+          label,placeholder:"本月累计次数",disabled:base==null,
+          value:base!=null && original!=null ? base+original : "",
+          preview:raw=>{
+            if (base==null) throw Error("此前的记录有误，请先核对。");
+            const daily = raw ? dailyCount(raw,base,h) : original;
+            return "此前累计 " + base + " 次 · 当天" + (daily == null ? "未填" : " " + daily + " 次");
+          }
+        });
       });
       if(date>today) return;
-      if (planItems.has(key)) el("p","wm-subtitle","日任务请在每日记录的卡片上勾选，每项计 1 次。",body);
+      if (dated.length) el("div","wm-count-group","日任务",body);
+      const dailyInputs = dated.map(item=>datedCountRow(body,item,editing,cumulative));
       if (!editing && rows.length) {
         const link=el("a","internal-link","打开计数记录",body);
         link.href=recordPath;
@@ -493,19 +607,30 @@ function mountPanel(app, root, settings, view, order) {
         });
       }
       if (!editing) {countActions(body,date,draw);return;}
-      const hint=el("p","wm-subtitle",cumulative
+      const initial = inputs.map(input=>input.value.trim());
+      const help = !dated.length ? (cumulative
         ? "填写从月初到所选日期的累计次数。保存只调整当天，留空的科目保持原样。"
-        : "填写这一天新增的总次数。再次保存会更新当天的数值。留空表示未填，填 0 表示未完成。",body);
+        : "填写这一天新增的总次数。再次保存会更新当天的数值。留空表示未填，填 0 表示未完成。")
+        : !subjects.length ? "填写当天已完成的总次数。留空保留原值，填 0 清零。"
+        : cumulative ? "月任务填月初至当天的累计次数，日任务填当天已完成的总次数。留空保留原值。"
+        : "填写当天已完成的总次数，重复保存不会累加。日任务留空保留原值，填 0 清零。";
+      const hint=el("p","wm-subtitle",help,body);
       hint.setAttribute("role","status");
       button(body,"保存",async()=>{
         try {
+          if (key>keyOf(localToday())) throw Error("只能填写今天和以前的日期。");
           const raw=inputs.map(i=>i.value.trim());
-          await app.vault.process(recordFile(), text=>updateLog(text,key,raw,rows[0]?.line,subjects,cumulative ? before : null));
+          const daily=dailyInputs.map(i=>i.value.trim());
+          const {edits,monthlyChanged}=countChanges(tasks,daily,raw,initial,cumulative);
+          const updateCounts = monthlyChanged
+            ? text=>updateLog(text,key,raw,rows[0]?.line,subjects,cumulative ? before : null)
+            : null;
+          await taskWriter.saveCounts(key,tasks,edits,updateCounts);
           dialog.close();
           await reload();
         } catch(err) {hint.textContent=err.message; hint.style.color="var(--text-error)";}
       }).classList.add("mod-cta");
-      if(dialog.open) inputs.find(input=>!input.disabled)?.select();
+      if(dialog.open) dialog.querySelector("input:not(:disabled)")?.select();
     }
     draw(initialMode);
     dialog.showModal();
@@ -638,7 +763,7 @@ function mountPanel(app, root, settings, view, order) {
         hint.style.removeProperty("color");
         hint.textContent = monthly.checked
           ? "从所选月份的 1 日开始，该月的进度卡会同步显示。"
-          : "日任务显示在月计划和指定日期的每日记录里，勾选完成计 1 次。可提前安排未来日期。";
+          : "日任务默认目标为 1 次，点月计划中的「总数」可修改。可提前安排未来日期。";
       }
       showTiming();
       scope.addEventListener("change",()=>{
@@ -843,19 +968,24 @@ function mountPanel(app, root, settings, view, order) {
       editGoal.classList.add("wm-card-goal");
       editGoal.setAttribute("aria-haspopup","dialog");
     }
-    let done = 0;
+    let dayCount = 0, finished = 0;
     for (const {task,index,value,goal} of dated) {
-      done += value;
+      dayCount += value;
+      if (task.done) finished++;
       const {box,heading} = taskCard(cards,task,datedColor(index));
       box.classList.add("wm-dated-task");
       const percent = progressPercent(value,goal);
       el("strong","wm-day-percent",percent,heading);
       progressTrack(box,percent);
       const values = el("div","wm-count-values",null,box);
-      el("span","","当天 " + value + " 次",values);
+      const caption = task.key + " · " + wikiLabel(task.name);
+      const count = button(values,"当天 " + value + " 次",()=>showDatedAmount(task,true),
+        caption+" · 当天 "+value+" 次 · 修改完成次数");
+      count.classList.add("wm-dated-count");
+      count.setAttribute("aria-haspopup","dialog");
       const ratio = "日任务 " + countRatio(value,goal);
-      const edit = button(values,ratio,()=>editPlan(task.key,index),
-        task.key + " · " + wikiLabel(task.name) + " · " + ratio + " · 编辑日任务");
+      const edit = button(values,ratio,()=>showDatedAmount(task),
+        caption + " · " + ratio + " · 修改总数");
       edit.classList.add("wm-card-goal");
       edit.setAttribute("aria-haspopup","dialog");
     }
@@ -863,12 +993,12 @@ function mountPanel(app, root, settings, view, order) {
     let summary = "";
     if (upcoming) summary = "该月开始后可填写计数";
     else {
-      if (count || done) summary = (count===subjects.length ? "当天合计 " : "当天已记录 ") + (total+done) + " 次";
+      if (count || dayCount) summary = (count===subjects.length ? "当天合计 " : "当天已记录 ") + (total+dayCount) + " 次";
       else if (subjects.length) summary = dated.length ? "月任务未填" : "当天未填";
-      if (dated.length) summary += (summary ? " · " : "") + "日任务 " + done + "/" + dated.length;
+      if (dated.length) summary += (summary ? " · " : "") + "日任务 " + finished + "/" + dated.length;
     }
     el("span","",summary,footer);
-    const group = upcoming || !subjects.length
+    const group = upcoming || (!subjects.length && !dated.length)
       ? el("div","wm-count-actions wm-plan-only",null,footer)
       : countActions(footer,date,mode=>showDayDetails(date,mode));
     addTaskShortcuts(card,group,date);
@@ -953,9 +1083,10 @@ function mountPanel(app, root, settings, view, order) {
         const {row,label,progress} = gridRow(dayBody,task,color);
         const caption = task.key + " · " + wikiLabel(task.name);
         const edit = ()=>editPlan(task.key,index);
-        gridGoal(label,goal,caption,"编辑日任务",edit);
+        gridGoal(label,goal,caption,"修改日任务总数",()=>showDatedAmount(task));
         renderMonthProgress(progress,{label:caption,color},false,value,goal);
         const ratio = countRatio(value,goal);
+        maxLength = Math.max(maxLength,ratio.length);
         for (const {key,cls} of columns) {
           const cell = el("td",cls,null,row);
           if (key !== task.key) continue;
@@ -997,7 +1128,7 @@ function mountPanel(app, root, settings, view, order) {
     nav(section, "月计划", () => select(shiftMonth(start,-1)),
       () => { today=localToday(); select(today); }, () => select(shiftMonth(start,1)), "回到本月");
     const tip = (planItems.get(keyOf(start).slice(0,7))?.length ?? 0)>1 ? "拖动或点击左侧手柄调整月任务顺序。" : "";
-    el("p","wm-plan-help",tip+"点表头日期添加日任务，点虚线圈补记月任务，点数字查看或修改。月任务显示累计次数/目标总数，XX 表示未设目标。",section);
+    el("p","wm-plan-help",tip+"点表头日期添加日任务，点「总数」修改目标。点虚线圈补记月任务，点日期格里的数字查看或修改。XX 表示未设目标。",section);
     const card = el("div","wm-month-card",null,section);
     const band = el("div","wm-month-band",null,card);
     el("strong", "", monthLabel(start), band);
@@ -1044,12 +1175,14 @@ function mountPanel(app, root, settings, view, order) {
       const date = meta.match(/⏳\s*(\d{4}-\d{2}-\d{2})/)?.[1];
       if (date && !parseDay(date)) throw Error("请检查「计划任务」第 " + (i+1) + " 行的日期。");
       const key = date || scope;
-      const name = task[2].slice(0,task[2].length - meta.length).trim();
+      const title = task[2].slice(0,task[2].length - meta.length).trim();
+      const fields = date ? parseDatedTitle(title) : {name:title};
+      const {name} = fields;
       if (key.length === 7 && items.get(key)?.some(t=>t.name===name)) {
         throw Error(key+" 月任务重名，请先在任务文件里区分同名任务。");
       }
       if (!items.has(key)) items.set(key, []);
-      items.get(key).push({i,line,key,name,meta,done:task[1] !== " "});
+      items.get(key).push({i,line,key,...fields,meta,done:task[1] !== " "});
     });
     return {lines, items, sections};
   }
@@ -1085,12 +1218,15 @@ function mountPanel(app, root, settings, view, order) {
       if (prior?.goalOnly && !entry.done && name === prior.name) continue;
       if (/(?:⏳|➕|✅|📅|🛫)\s*\d{4}-\d{2}-\d{2}/u.test(name))
         throw Error("日期由看板填写，只需输入任务内容。");
-      if (old && name === old.name && entry.done === old.done) continue;
+      const dated = key.length===10;
+      if (dated && /<!--\s*pymd-day:/i.test(name)) throw Error("请通过「总数」和「当天」修改日任务数据。");
+      const marker = dated ? datedMarker({...old,...entry}) : "";
+      if (old && name === old.name && entry.done === old.done && (!dated || marker===datedMarker(old))) continue;
       let meta = old?.meta ?? (parseDay(key) ? " ⏳ " + key : "");
       if (key.length === 7 && !/[🛫📅]/u.test(meta)) meta = " 🛫 " + key + "-01" + meta;
       if (entry.done && !old?.done) meta += " ✅ " + stamp;
       if (!entry.done && old?.done) meta = meta.replace(/\s+✅\s*\d{4}-\d{2}-\d{2}/gu,"");
-      const line = "- [" + (entry.done ? "x" : " ") + "] #task " + name + meta;
+      const line = "- [" + (entry.done ? "x" : " ") + "] #task " + name + marker + meta;
       if (old) lines[old.i] = line;
       else additions.push(line);
     }
@@ -1163,7 +1299,7 @@ function mountPanel(app, root, settings, view, order) {
     tasks.forEach(addRow);
     const next = addRow();
     const status = el("div","wm-plan-hint", key.length===7 ? "达标后自动勾选。改名会保留本月的每日计数和自定目标，其他月份不受影响。"
-      : date ? "每项日任务默认 1 次。保存后同步到月计划、当天的每日记录和年历。" : "勾选表示完成，保存后生效。",body);
+      : date ? "点月表「总数」修改目标，点日卡「当天」填写次数。勾选补足目标，取消勾选清零。" : "勾选表示完成，保存后生效。",body);
     const defaultHint = status.textContent;
     status.setAttribute("role","status");
     const actions = el("div","wm-plan-actions",null,body);

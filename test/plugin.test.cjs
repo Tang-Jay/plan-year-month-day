@@ -16,7 +16,7 @@ class Plugin {
 function run() {
   const api = {Plugin,ItemView:class{},PluginSettingTab:class{},MarkdownRenderChild:class{},TFile,TFolder,normalizePath:p=>p};
   const context = {module:{},require:name=>{assert.equal(name,"obsidian");return api;}};
-  vm.runInNewContext(source+"\nObject.assign(module,{parseSettings,createNotes,withMonthlyGoals,calendarYears,calendarSelection,monthlyTotal,taskCompleted,datedProgress,defaults:DEFAULTS});",context);
+  vm.runInNewContext(source+"\nObject.assign(module,{parseSettings,createNotes,withMonthlyGoals,calendarYears,calendarSelection,monthlyTotal,taskCompleted,datedProgress,parseDatedTitle,datedMarker,datedAmounts,updateDatedAmounts,countChanges,defaults:DEFAULTS});",context);
   return context.module;
 }
 test("load without reading notes or loading other plugins",async()=>{
@@ -172,6 +172,82 @@ test("a monthly grid keeps one row per dated task with an editor index local to 
     [keys[0],0,0,1],[keys[0],1,1,1],[keys[2],0,0,1]
   ]);
   for (const {task,index} of rows) assert.equal(items.get(task.key)[index],task);
+});
+
+test("raising, lowering and resetting a dated target preserves actual counts and aliases",()=>{
+  const {datedAmounts,updateDatedAmounts,datedMarker,parseDatedTitle}=run();
+  const name="Review [[Project#Draft|copy]]", key="2028-02-29";
+  let task={name,key,done:true};
+  function roundTrip(change,value,amount,done) {
+    task=updateDatedAmounts(task,change);
+    const marker=datedMarker(task);
+    task={...parseDatedTitle(task.name+marker),key,done:task.done};
+    assert.equal(task.name,name);
+    assert.equal(task.done,done);
+    assert.equal(datedAmounts(task).value,value);
+    assert.equal(datedAmounts(task).goal.amount,amount);
+    return marker;
+  }
+  assert.equal(datedMarker(task),"");
+  roundTrip({amount:5},1,5,false);
+  roundTrip({value:3},3,5,false);
+  roundTrip({amount:3},3,3,true);
+  roundTrip({amount:1},3,1,true);
+  roundTrip({amount:6},3,6,false);
+  roundTrip({value:0},0,6,false);
+  assert.equal(roundTrip({amount:1},0,1,false),"");
+});
+
+test("checkbox and title edits retain the scheduled goal without affecting a same-name sibling",()=>{
+  const {datedProgress,updateDatedAmounts,datedMarker,parseDatedTitle}=run();
+  const key="2027-06-02", first={key,name:"Task",done:false};
+  const second=updateDatedAmounts(first,{amount:4,value:2});
+  const read=done=>({key,done,...parseDatedTitle("Renamed"+datedMarker({...second,done}))});
+  const values=t=>Array.from(datedProgress(new Map([[key,[first,t]]]),key),r=>[r.value,r.goal.amount]);
+  assert.deepEqual(values(second),[[0,1],[2,4]]);
+  assert.deepEqual(values(read(true)),[[0,1],[4,4]]);
+  assert.deepEqual(values({...read(true),done:false}),[[0,1],[0,4]]);
+  assert.equal(read(false).name,"Renamed");
+});
+
+test("invalid dated targets and completion counts are rejected",()=>{
+  const {updateDatedAmounts,parseDatedTitle}=run();
+  for(const amount of [0,-1,0.5,Infinity,NaN,Number.MAX_SAFE_INTEGER+1])
+    assert.throws(()=>updateDatedAmounts({done:false},{amount}),/正整数/);
+  for(const value of [-1,0.5,NaN,Number.MAX_SAFE_INTEGER+1])
+    assert.throws(()=>updateDatedAmounts({done:false},{value}),/正整数/);
+  assert.throws(()=>parseDatedTitle("Task <!-- pymd-day:1/0 -->"),/日任务/);
+  assert.equal(parseDatedTitle("Review <!-- comment -->").name,"Review <!-- comment -->");
+});
+
+test("daily and cumulative inputs share one dated count and keep same-name tasks separate",()=>{
+  const {countChanges}=run();
+  const task={key:"2027-03-12",name:"Read [[Note|title]]",done:false,dayCount:2,dayGoal:5};
+  const tasks=[task,{...task}];
+  for (const cumulative of [false,true]) {
+    const {edits,monthlyChanged}=countChanges(tasks,["","5"],["16"],["16"],cumulative);
+    assert.equal(monthlyChanged,false);
+    assert.equal(edits[0],task);
+    assert.equal(edits[1].dayCount,5);
+    assert.equal(edits[1].done,true);
+    assert.equal(countChanges(edits,["2","5"],[],[],cumulative).edits,null);
+    const reset=countChanges(edits,["","0"],["18"],["16"],cumulative);
+    assert.equal(reset.monthlyChanged,true);
+    assert.equal(reset.edits[1].done,false);
+    assert.equal(reset.edits[1].dayCount,0);
+    assert.equal(reset.edits[1].dayGoal,5);
+  }
+});
+
+test("dated count forms reject invalid entries and preserve blank totals",()=>{
+  const {countChanges}=run();
+  const tasks=[{name:"Read",done:false}];
+  for (const bad of ["-1","1.5","9007199254740992","1e1","no"])
+    assert.throws(()=>countChanges(tasks,[bad],["1"],[""],false),/日任务/);
+  assert.throws(()=>countChanges(tasks,[""],[],[],true),/至少填写/);
+  assert.equal(countChanges(tasks,["2"],["","8"],["1","8"],true).monthlyChanged,false);
+  assert.equal(countChanges(tasks,["2"],["","8"],["1","8"],false).monthlyChanged,true);
+  assert.equal(countChanges(tasks,[""],["8"],["7"],false).edits,null);
 });
 
 test("annual view counts dated and monthly tasks without counting week or year headings",()=>{

@@ -13,7 +13,7 @@ The interface is in Simplified Chinese. Use Obsidian 1.16.2 or later. No other p
 1. Enable the plugin and open the task board from the pie chart icon on the left ribbon. You can also search for **Plan-Year-Month-Day** in the command palette.
 2. The first screen lists the missing notes. Choose the setup button to create them. To reuse compatible files, set their vault-relative paths in plugin settings first. Changing paths does not move data.
 3. Use the first action below the daily cards. Enter a name, keep the monthly option selected and save. Click the goal on the card to set a total for this month.
-4. Use the third action for the day's count, or the fourth for a month-to-date total. With the daily card focused, Alt or Option + Shift + N adds a task. Alt or Option + Shift + D opens the removal picker. Select a task and check its month or date before confirming.
+4. Use the third or fourth action below the cards to enter counts for both monthly and dated tasks. Both actions are available on days with only dated tasks. With the daily card focused, Alt or Option + Shift + N adds a task. Alt or Option + Shift + D opens the removal picker. Select a task and check its month or date before confirming.
 
 ## Link a task to a note
 
@@ -35,21 +35,22 @@ Daily cards, the monthly grid, the task editor and the calendar show the same mo
 
 Reaching a monthly target automatically checks the task on the daily card and in the editor and strikes through its title across the board. If the count falls below the target, these marks disappear unless you checked the task manually. Automatic completion leaves the checkbox in the note unchanged.
 
-Select a date in the monthly grid header to add a dated task. Dated tasks appear below monthly tasks in date order, one per row. Only the scheduled date has a progress cell. Select the total beneath the task name or the progress cell to edit or check off the task.
+Select a date in the monthly grid header to add a dated task. Dated tasks appear below monthly tasks in date order, one per row. Select the total beneath the task name or the ratio on the daily card to change the target for that task and date. The default is one. Select the scheduled cell to rename or check off the task.
 
-Each dated task has a default target of one. Checking it updates the monthly grid, the daily log for that date and the calendar. Progress changes from 0/1 to 1/1 and the daily total increases by one. Unchecking it reverses the change. A monthly task with the same name keeps its own count.
+Select the count at the bottom left of the daily card to enter progress. Changing or resetting the target preserves the actual count. Raising the target from one to five changes 1/1 to 1/5. Reaching the target checks the task in all three views. Checking it manually fills the remaining count and unchecking it clears the count. Custom progress is saved in a hidden comment on the dated task line, so renaming it preserves its progress and monthly tasks with the same name keep separate counts.
 
 ## What gets saved
 
 | Action | Result |
 | --- | --- |
-| Daily count | Saving again replaces the selected day's count. Zero means recorded, a blank means missing. |
-| Cumulative count | The new total minus earlier counts in this month replaces only the selected day's count. A lower total requires correcting earlier days first. |
+| Daily count | Enter the total completed on the selected day. Saving again replaces that day's count. A blank monthly task count means missing. |
+| Cumulative count | For monthly tasks, enter the month-to-date total. The board subtracts earlier counts and adjusts only the selected day. For dated tasks, enter that day's total in either form. If you completed two and then one more, enter three. |
 | Monthly task counts | A dashed circle is unfilled. A filled cell shows the cumulative total through that date. Click either to review or enter counts. The percentage caps at 100% and the ratio keeps the actual total. |
 | Task order | When a month has multiple tasks, drag the six-dot handle beside a name or click it to move the row up or down. You can also focus the handle and use the arrow keys. The order is saved per month in plugin settings and applies to daily cards, the monthly grid, the task editor and the calendar. Sorting leaves both notes unchanged. |
-| Complete or rename | Checking a task keeps its counts. Renaming a monthly task keeps its daily counts and custom target for that month. Other months stay unchanged. If the new name already has records for that month, the board asks for another name. |
+| Complete or rename a monthly task | Checking a monthly task keeps its counts. Renaming it keeps its daily counts and custom target for that month. Other months stay unchanged. If the new name already has records for that month, the board asks for another name. |
+| Dated task target and count | Use a positive whole number for the target. In either form, leave a dated task blank to keep its count or enter zero to clear it. Changing or resetting the target preserves the count. Checking the box fills the remaining count. Unchecking it clears the count. |
 | Delete a monthly task | Confirmation clears its daily counts and target for the selected month, including zero entries. Recreating it starts with a blank log. Default targets still apply. The same rule applies when saving removals on the yearly calendar. |
-| Delete a dated task | Only that dated task is removed. Other months, tasks and counts stay intact. |
+| Delete a dated task | The task, its target and its count are removed together. All other tasks and counts stay intact. |
 
 The settings contain two editable exam presets for a math and an English paper, with targets of 23 and 48. Each line pairs a task name suffix with a positive integer using an equals sign. Longer matches win. Clear the list to disable presets. A goal set on a card overrides the preset for that month. An unset target displays **XX**.
 

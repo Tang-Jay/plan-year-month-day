@@ -100,6 +100,22 @@ function taskChanges({vault, planFile, recordFile, updatePlan, parseLog, parseGo
     return lines.join(text.includes("\r\n") ? "\r\n" : "\n");
   }
 
+  const stale = "计数或目标已变动，请关闭后重新选择。";
+  // Validate both changes before writing, then use the same guarded rollback
+  // for mixed count forms and monthly renames/removals.
+  async function saveCounts(key, tasks, edits, updateCounts) {
+    if (!edits) {
+      if (updateCounts) await vault.process(recordFile(),updateCounts);
+      return;
+    }
+    if (!updateCounts) return save(key,tasks,edits);
+    const plan = planFile(), file = recordFile();
+    if (file === plan) throw Error("任务与计数记录须使用不同文件。");
+    const text = await vault.read(file);
+    const after = updateCounts(text);
+    return writeBoth(plan,source=>updatePlan(source,key,tasks,edits),{file,text},after);
+  }
+
   async function save(key, tasks, edits, baseline) {
     const plan = planFile();
     const names = new Set();
@@ -117,23 +133,26 @@ function taskChanges({vault, planFile, recordFile, updatePlan, parseLog, parseGo
     if (state.file !== recordFile() || state.file === plan) throw Error("记录文件已变动，请重新打开。");
     let after = names.size ? clearMonth(state.text,key,names,tasks,edits) : state.text;
     if (renaming) after = renameMonth(after,key,tasks,edits);
-    const stale = "计数或目标已变动，请关闭后重新选择。";
     if (await vault.read(state.file) !== state.text) throw Error(stale);
-    let original, changed;
     const onlyGoals = edits.every((edit,i)=>{
       const task = tasks[i];
       if (!task) return edit.remove || !edit.name.trim();
       return edit.remove ? task.goalOnly : edit.name.trim() === task.name && edit.done === task.done;
     });
+    return writeBoth(plan,text=>updatePlan(text,key,tasks,edits),state,after,onlyGoals);
+  }
+
+  async function writeBoth(plan, changePlan, state, after, onlyGoals=false) {
+    let original, changed;
     if (onlyGoals) {
       // Validate the schedule without rewriting the plan for a log-only deletion.
       original = await vault.read(plan);
-      changed = updatePlan(original,key,tasks,edits);
+      changed = changePlan(original);
       if (changed !== original) throw Error("月任务已变动，请关闭后重新选择。");
     } else {
       await vault.process(plan, text=>{
         original = text;
-        changed = updatePlan(text,key,tasks,edits);
+        changed = changePlan(text);
         return changed;
       });
     }
@@ -158,5 +177,5 @@ function taskChanges({vault, planFile, recordFile, updatePlan, parseLog, parseGo
       throw error;
     }
   }
-  return {snapshot, clearMonth, save};
+  return {snapshot, clearMonth, save, saveCounts};
 }
