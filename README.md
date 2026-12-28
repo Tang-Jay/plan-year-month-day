@@ -1,12 +1,22 @@
 # Plan-Year-Month-Day
 
-Turn “read more” into a goal you can finish. Set a target of 20 chapters this month. Log three chapters one day and two the next. The daily card and monthly grid now show 5/20, or 25%. Use the yearly calendar to plan your next goal and schedule milestones.
+Schedule milestones on a yearly calendar, set monthly targets and log each day's progress in Obsidian. Your tasks and counts stay in two Markdown notes in your vault.
 
-[Download the latest release](https://github.com/Tang-Jay/plan-year-month-day/releases/latest) · [Read in Simplified Chinese](README.zh-CN.md)
+[Install in Obsidian](https://community.obsidian.md/plugins/plan-year-month-day) · [Download the latest release](https://github.com/Tang-Jay/plan-year-month-day/releases/latest) · [Read in Simplified Chinese](README.zh-CN.md)
 
-![Daily cards and a March grid showing completed exercises and cumulative progress](docs/progress.png)
+<p align="center">
+  <a href="docs/overview.webp"><img src="docs/overview.webp" width="480" alt="The yearly calendar, monthly grid and daily log on one board"></a>
+</p>
+
+<p align="center">
+  <a href="docs/daily.webp"><img src="docs/daily.webp" width="32%" alt="Daily log with controls to add or remove tasks and enter counts"></a>
+  <a href="docs/monthly.webp"><img src="docs/monthly.webp" width="32%" alt="Monthly grid showing unfilled days and a running total of 12 out of 20"></a>
+  <a href="docs/yearly.webp"><img src="docs/yearly.webp" width="32%" alt="Yearly calendar with monthly goals and tasks scheduled for specific dates"></a>
+</p>
 
 ## First use
+
+Say your goal is 20 practice sessions this month. You've completed ten so far. Log two more today and the [daily card and monthly grid](docs/progress.png) both show **12/20 (60%)**.
 
 The interface is in Simplified Chinese. Use Obsidian 1.16.2 or later. No other plugin is required.
 
@@ -25,9 +35,7 @@ Suggestions use Obsidian's local link resolver and cached metadata. The picker n
 
 ## Calendar
 
-![A twelve-month calendar with monthly goals, checkmarks and dated exams](docs/year.png)
-
-Select a month heading or the add button below its task list to focus a blank monthly task. Select a date to schedule a one-off task. Click a listed task to edit or mark it complete, then save. The last button in the calendar header expands or collapses the year. Each section navigates independently. You can plan ahead, but actual counts are limited to today and earlier.
+In the [yearly calendar](docs/year.png), select a month heading or the add button below its task list to focus a blank monthly task. Select a date to schedule a one-off task. Click a listed task to edit or mark it complete, then save. The last button in the calendar header expands or collapses the year. Each section navigates independently. You can plan ahead, but actual counts are limited to today and earlier.
 
 The calendar opens on this year if it has tasks. Otherwise it shows the next year with plans, or the most recent past year with tasks. If there are no tasks, it opens on this year. Use the shortcuts beneath the heading to switch to another year with tasks. Adding a task for a different year brings that year into view. Each month lists all its tasks, labeled by month or day.
 

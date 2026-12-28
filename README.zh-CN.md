@@ -1,12 +1,22 @@
 # 任务看板
 
-把「多读书」变成「本月读完 20 章」。第一天读 3 章，第二天读 2 章，日卡和月表就会显示已完成 5/20，进度 25%。用年历安排各月目标和重要日期，完成后勾选任务。
+在年历里安排重要日期，在月计划里设定目标，用每日记录跟踪进度。任务和计数都保存在库内的两篇笔记中。
 
-[下载最新版本](https://github.com/Tang-Jay/plan-year-month-day/releases/latest) · [查看英文版](README.md)
+[从插件市场安装](https://community.obsidian.md/plugins/plan-year-month-day) · [下载最新版本](https://github.com/Tang-Jay/plan-year-month-day/releases/latest) · [查看英文版](README.md)
 
-![三月精读与听力训练的日卡和月度累计进度](docs/progress.png)
+<p align="center">
+  <a href="docs/overview.webp"><img src="docs/overview.webp" width="480" alt="任务看板总览，包含年视图、月视图和每日记录"></a>
+</p>
+
+<p align="center">
+  <a href="docs/daily.webp"><img src="docs/daily.webp" width="32%" alt="每日记录，添加或删除任务，填写当天次数"></a>
+  <a href="docs/monthly.webp"><img src="docs/monthly.webp" width="32%" alt="月视图，查看未记录的日期和累计完成的 12 次练习"></a>
+  <a href="docs/yearly.webp"><img src="docs/yearly.webp" width="32%" alt="年视图，按月份安排月任务，按日期安排日任务"></a>
+</p>
 
 ## 第一次使用
+
+假设本月计划练习 20 次，此前已完成 10 次。今天再记 2 次，[日卡和月表](docs/progress.png)就会同步显示 **12/20（60%）**。
 
 界面为简体中文，需要主程序 1.16.2 或更高版本，无需其他插件。
 
@@ -25,9 +35,7 @@
 
 ## 在年历上排期
 
-![十二个月份分色展示，区分月任务、已完成任务和指定日期的考试](docs/year.png)
-
-点月份标题或任务列表末尾的「＋ 月任务」，光标会定位到新增任务的空白行。点某一天安排固定日期任务。点已有任务可以编辑或勾选，保存后生效。右上角可以展开或收起年历。日、月、年可独立翻页。未来可以排期，实际计数只能填今天和过去的日期。
+在[全年日历](docs/year.png)里点月份标题或任务列表末尾的「＋ 月任务」，光标会定位到新增任务的空白行。点某一天安排固定日期任务。点已有任务可以编辑或勾选，保存后生效。右上角可以展开或收起年历。日、月、年可独立翻页。未来可以排期，实际计数只能填今天和过去的日期。
 
 年历优先打开今年。今年没有任务时，先显示最近有任务的未来年份，再找最近有任务的往年。没有任务时显示今年。标题下方分别统计月任务和日任务，点击其他年份可直接跳转。跨年新增任务后，年历会切换到对应年份。每月下方列出全部任务，月任务标「月」，日任务标具体日期。
 
