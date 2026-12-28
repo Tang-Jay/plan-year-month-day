@@ -8,11 +8,13 @@ Schedule milestones on a yearly calendar, set monthly targets and log each day's
   <a href="docs/overview.webp"><img src="docs/overview.webp" width="480" alt="The yearly calendar, monthly grid and daily log on one board"></a>
 </p>
 
-<p align="center">
-  <a href="docs/daily.webp"><img src="docs/daily.webp" width="32%" alt="Daily log with controls to add or remove tasks and enter counts"></a>
-  <a href="docs/monthly.webp"><img src="docs/monthly.webp" width="32%" alt="Monthly grid showing unfilled days and a running total of 12 out of 20"></a>
-  <a href="docs/yearly.webp"><img src="docs/yearly.webp" width="32%" alt="Yearly calendar with monthly goals and tasks scheduled for specific dates"></a>
-</p>
+<table width="100%">
+  <tr>
+    <td width="33%" align="center"><a href="docs/daily.webp"><img src="docs/daily.webp" width="100%" alt="Daily log with controls to add or remove tasks and enter counts"></a></td>
+    <td width="33%" align="center"><a href="docs/monthly.webp"><img src="docs/monthly.webp" width="100%" alt="Monthly grid showing unfilled days and a running total of 12 out of 20"></a></td>
+    <td width="33%" align="center"><a href="docs/yearly.webp"><img src="docs/yearly.webp" width="100%" alt="Yearly calendar with monthly goals and tasks scheduled for specific dates"></a></td>
+  </tr>
+</table>
 
 ## First use
 

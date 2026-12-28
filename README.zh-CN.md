@@ -8,11 +8,13 @@
   <a href="docs/overview.webp"><img src="docs/overview.webp" width="480" alt="任务看板总览，包含年视图、月视图和每日记录"></a>
 </p>
 
-<p align="center">
-  <a href="docs/daily.webp"><img src="docs/daily.webp" width="32%" alt="每日记录，添加或删除任务，填写当天次数"></a>
-  <a href="docs/monthly.webp"><img src="docs/monthly.webp" width="32%" alt="月视图，查看未记录的日期和累计完成的 12 次练习"></a>
-  <a href="docs/yearly.webp"><img src="docs/yearly.webp" width="32%" alt="年视图，按月份安排月任务，按日期安排日任务"></a>
-</p>
+<table width="100%">
+  <tr>
+    <td width="33%" align="center"><a href="docs/daily.webp"><img src="docs/daily.webp" width="100%" alt="每日记录，添加或删除任务，填写当天次数"></a></td>
+    <td width="33%" align="center"><a href="docs/monthly.webp"><img src="docs/monthly.webp" width="100%" alt="月视图，查看未记录的日期和累计完成的 12 次练习"></a></td>
+    <td width="33%" align="center"><a href="docs/yearly.webp"><img src="docs/yearly.webp" width="100%" alt="年视图，按月份安排月任务，按日期安排日任务"></a></td>
+  </tr>
+</table>
 
 ## 第一次使用
 
